@@ -144,6 +144,73 @@ def check():
     assert 0.0 < net < 1.0
 
 
+def check_survival_identity(c=1.5, half_life=8.0, leads=(1, 2, 3, 5, 8, 13), i0=(45, 60, 80), eps=1e-3,
+                            nx=481, npg=121):
+    """The weights formula against a direct perturbation, with no sampling.
+
+    Shift the expected return at one lead J by eps (for every path), re-solve the
+    dynamic programme backward from the stationary solution, and measure how far
+    the buy edge at today's state moves. The formula says the move is
+    eps * P(tau >= J) / E[tau], with tau the time until the level first leaves the
+    no-trade band, computed here by propagating the state chain with killing.
+    Returns rows (p0, J, measured, predicted).
+    """
+    import math
+    import numpy as np
+    phi = decay(half_life)
+    p = np.linspace(-4.5, 4.5, npg)
+    x = np.linspace(-5.0, 5.0, nx)
+    step = p[1] - p[0]
+    sd = math.sqrt(1.0 - phi * phi)
+    cdf = np.vectorize(lambda z: 0.5 * (1.0 + math.erf(z / math.sqrt(2.0))))
+    up = cdf((p[None, :] + step / 2 - phi * p[:, None]) / sd)
+    dn = cdf((p[None, :] - step / 2 - phi * p[:, None]) / sd)
+    P = up - dn
+    P[:, 0] = up[:, 0]
+    P[:, -1] = 1.0 - dn[:, -1]
+    M = np.zeros((nx, npg))
+    for _ in range(40000):
+        Mn = np.clip(p[None, :] - x[:, None] + M @ P.T, -c, c)
+        if np.max(np.abs(Mn - M)) < 1e-10:
+            M = Mn
+            break
+        M = Mn
+    G = p[None, :] - x[:, None] + M @ P.T
+
+    def edge(Gm, k, target):                                   # x with Gm(x, p_k) = target
+        col = Gm[:, k]
+        i = int(np.clip((col > target).sum(), 1, nx - 1))
+        return x[i - 1] + (col[i - 1] - target) / (col[i - 1] - col[i]) * (x[i] - x[i - 1])
+
+    def G_perturbed(J, e):                                     # shift the lead-J expected return by e
+        Mk = M
+        for lead in range(max(leads) + 2, 0, -1):
+            Gk = p[None, :] - x[:, None] + (e if lead == J else 0.0) + Mk @ P.T
+            Mk = np.clip(Gk, -c, c)
+        return Gk
+
+    rows = []
+    for k in i0:
+        x0 = edge(G, k, c)                                     # today's buy edge at p_k
+        i = int(np.clip(np.searchsorted(x, x0), 1, nx - 1))
+        a = (x0 - x[i - 1]) / (x[i] - x[i - 1])
+        g = (1 - a) * G[i - 1, :] + a * G[i, :]                # G(x0, p) across states
+        inside = (np.abs(g) < c).astype(float)                 # the level is strictly inside the band
+        dist = np.zeros(npg)
+        dist[k] = 1.0
+        surv = [1.0]                                           # P(tau >= 1) = 1
+        for _ in range(5000):
+            dist = (dist @ P) * inside
+            surv.append(float(dist.sum()))
+            if surv[-1] < 1e-12:
+                break
+        etau = sum(surv)
+        for J in leads:
+            measured = (edge(G_perturbed(J, eps), k, c) - edge(G_perturbed(J, -eps), k, c)) / (2 * eps)
+            rows.append((float(p[k]), J, float(measured), surv[J - 1] / etau))
+    return rows
+
+
 def write_data():
     """Compute the weights for every preset and write horizon_weights_data.json."""
     check()
