@@ -1233,7 +1233,7 @@ def main():
     import horizon_weights as hw
     open(os.path.join(OUT, "horizon-weights.html"), "w").write(page(
         "Horizon weights", hw.page_body(),
-        "Which forecast leads matter to a trader who pays a proportional cost to trade: entry and exit weights by set-up, with presets.",
+        "How much each forecast lead matters to a trader who pays a proportional cost to trade, by set-up.",
         extra_css=hw.HW_CSS))
     open(os.path.join(os.path.dirname(OUT), "NOT_EVALUATED.md"), "w").write(not_evaluated_md())
     open(os.path.join(OUT, "laplace.html"), "w").write(laplace_page(prov, perf))
