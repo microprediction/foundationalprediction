@@ -464,6 +464,9 @@ FP_MODELS = {
     "CITRAS-FM(wide)": ("CITRAS-FM", "foundation"), "TS-ICL(q99)": ("TS-ICL", "foundation"),
     "Kairos-50m(wide)": ("Kairos 50M", "foundation"), "Timer-S1(wide)": ("Timer-S1", "foundation"),
     "Kumo-large-reg(q99)": ("Kumo Tabular large", "foundation"),
+    # December 2026 (skaters PR #418, from yhatlabs): native 21 levels. The licence asks
+    # that a leaderboard entry name the model "ChakraTS-OS" and cite its model card.
+    "ChakraTS-OS-10M(q21)": ("ChakraTS-OS 10M", "foundation"),
 }
 # store arm -> (short label, class, link, tooltip). class: open, restricted (free below a
 # revenue threshold), noncommercial
@@ -518,6 +521,8 @@ FP_LICENSES = {
     "Timer-S1(wide)": _APACHE[:2] + ("https://huggingface.co/bytedance-research/Timer-S1",) + _APACHE[3:],
     "Kumo-large-reg(q99)": ("OpenMDW-1.1", "open", "https://huggingface.co/nvidia/Kumo-Tabular",
                             "OpenMDW-1.1 (Open Model, Data and Weights): commercial use allowed"),
+    "ChakraTS-OS-10M(q21)": ("Non-commercial", "noncommercial", "https://huggingface.co/yhatlabs/ChakraTS-OS-10M",
+                             "Chakra Non-Commercial Model License 1.0: research, evaluation and benchmarking only"),
 }
 # laplace++ runs in priority order: the most-trained run scored on a stratum is shown
 # monthly: the run with the most training data scored so far; weekly: e3 (a third
@@ -538,6 +543,7 @@ EXPLORER_MODELS = [
     "TimeH2O-v1(wide)", "Chronos-2", "Toto2-2.5B(wide)", "Simons-297M(wide)", "iAmTime-base",
     "ci-proto(wide)", "Hirondel-7M(wide)",
     "PatchTST-FM-r2(q99)", "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL(q99)", "Kumo-large-reg(q99)",
+    "ChakraTS-OS-10M(q21)",
     "CSP", "CSP&lap",
     "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t",
 ]
@@ -1183,7 +1189,7 @@ MIN_SHARE = 0.5
 # panel grows under them (the daily:price stratum grew to 8.7k series in November).
 GATED = {"PatchTST-FM-r2(q99)", "Tafsut-base(wide)", "Tabby-Pretrain(q99)", "Yug(wide)",
          "CITRAS-FM(wide)", "TS-ICL(q99)", "Kairos-50m(wide)", "Timer-S1(wide)",
-         "Kumo-large-reg(q99)"}
+         "Kumo-large-reg(q99)", "ChakraTS-OS-10M(q21)"}
 
 
 def gate_by_coverage(vs):
