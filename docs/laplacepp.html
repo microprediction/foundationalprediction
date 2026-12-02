@@ -136,12 +136,12 @@
     <h2>Against laplace, held-out series</h2>
     <table class="lb"><thead><tr><th>panel</th><th class="num">series</th><th class="num">granger wins</th>
       <th class="num">laplace wins</th><th class="num">median gain</th><th class="num">trained model alone</th>
-      <th class="num">cov<sub>90</sub></th></tr></thead><tbody><tr><td>Economic, Weekly</td><td class="num">1,522</td><td class="num">424</td><td class="num">22</td><td class="num">+0.001</td><td class="num">+0.014</td><td class="num">0.90</td></tr><tr><td>Economic, Monthly</td><td class="num">3,226</td><td class="num">954</td><td class="num">61</td><td class="num">+0.041</td><td class="num">+0.074</td><td class="num">0.90</td></tr><tr><td>Economic, Daily</td><td colspan="6" class="muted">no trained run beats laplace yet</td></tr><tr><td>Economic, Hourly (M4)</td><td class="num">205</td><td class="num">42</td><td class="num">6</td><td class="num">+0.014</td><td class="num">+0.025</td><td class="num">0.89</td></tr><tr><td>Prices, Daily</td><td colspan="6" class="muted">not trained: too few price series on the training side</td></tr></tbody></table>
+      <th class="num">cov<sub>90</sub></th></tr></thead><tbody><tr><td>Economic, Weekly</td><td class="num">1,238</td><td class="num">341</td><td class="num">22</td><td class="num">+0.013</td><td class="num">+0.022</td><td class="num">0.88</td></tr><tr><td>Economic, Monthly</td><td class="num">3,220</td><td class="num">954</td><td class="num">59</td><td class="num">+0.042</td><td class="num">+0.075</td><td class="num">0.90</td></tr><tr><td>Economic, Daily</td><td colspan="6" class="muted">no trained run beats laplace yet</td></tr><tr><td>Economic, Hourly (M4)</td><td class="num">205</td><td class="num">42</td><td class="num">6</td><td class="num">+0.014</td><td class="num">+0.025</td><td class="num">0.89</td></tr><tr><td>Prices, Daily</td><td colspan="6" class="muted">not trained: too few price series on the training side</td></tr></tbody></table>
     <p class="foot">Wins are per-series Diebold&ndash;Mariano tests on log score; the rest are draws. Median
       gain is the per-series mean log-score difference in nats per step, at the median series.</p>
     <h2>Runs shown</h2>
     <ul class="small"><li><b>gpswa</b>: the FRED weekly training half plus GIFT-Eval's weekly pretraining series (NN5, road traffic, web traffic), running weight average.</li><li><b>swa5</b>: the FRED monthly training half, four passes, average of five checkpoints along the fourth.</li><li><b>e3</b>: the M4 hourly training half (split by series id), three passes.</li></ul>
-    <p class="stamp">Built 2026-11-23 from skaters commit dd2e107.</p>
+    <p class="stamp">Built 2026-12-01 from skaters commit 5487973.</p>
 
   </main>
   <footer>

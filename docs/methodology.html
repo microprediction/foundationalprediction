@@ -122,6 +122,10 @@
       quantile outputs are turned into densities by a stated reconstruction: native levels where the
       model emits them (21 for Timestral and t0-gamma), the generous bandwidth otherwise, because a
       tight reconstruction of nine deciles manufactures about half a nat of apparent deficit.</p>
+    <p>A series is left out when its outcomes over the test window take fewer than three distinct
+      values. Most such series never move in the window (425 of 3,013 weekly test windows are all
+      zero), and a log score on them measures how sharply a model spikes at zero. The rule uses only
+      the realised values, so it is the same for every model.</p>
     <h2>Pairing and the test</h2>
     <p>Every pair of models is compared per series on identical series and windows. The leaderboards
       pair each model against laplace, the training-free online reference; the explorer lets you pick
