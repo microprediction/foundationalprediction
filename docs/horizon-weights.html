@@ -128,8 +128,9 @@
     </div>
     <p id="hw-summary" class="pick"></p>
     <div id="hw-chart" class="hw-chart" role="img" aria-label="Weight on each forecast lead"></div>
-    <p class="small muted">Bars: the weight on each lead. Dashed line: equal weight on each of 48 leads, which is how a
-      score pooled over a 48-step window (GIFT-Eval's hourly setting) weights them. Hover a bar for its value.</p>
+    <p class="small muted">Bars: the weight on each lead. Grey rectangle: GIFT-Eval's weights, equal on every lead of its
+      short-term prediction length for the set-up's frequency (48 hourly, 30 daily, 8 weekly, 12 monthly; ten and fifteen
+      times longer in its medium and long terms). Hover a bar for its value.</p>
 
     <h2>Presets</h2>
     <table class="lb"><thead><tr><th>set-up</th><th class="num">cost (bp)</th><th class="num">vol</th><th class="num">IC</th>
@@ -176,20 +177,25 @@
     document.getElementById('hw-summary').innerHTML = 'Cost ' + p.c + ' bp against a typical expected return of ' +
       p.alpha.toFixed(1) + ' bp per ' + unit + ', halving every ' + p.hl + ' ' + unit + 's. Lead 1 carries <b>' + pct(p.w1) +
       '</b> of the weight and leads 1&ndash;5 carry ' + pct(p.m5) + '. Mean lead <b>' + p.mean.toFixed(1) + ' ' + unit + 's</b>.';
-    var W = 640, H = 236, L = 40, B = 44, T = 8, R = 8, pw = (W - L - R) / n, ymax = Math.max(w[0], 1 / 48) * 1.1;
+    // GIFT-Eval scores leads 1..G equally; G is its short-term prediction length for the
+    // setting's frequency (PRED_LENGTH_MAP in gift-eval's data.py: H 48, D 30, W 8, M 12).
+    var G = {hour: 48, day: 30, week: 8, month: 12}[unit] || 48;
+    var W = 640, H = 236, L = 40, B = 44, T = 8, R = 8, pw = (W - L - R) / n, ymax = Math.max(w[0], 1 / G) * 1.1;
     var y = function (v) { return T + (H - T - B) * (1 - v / ymax); };
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
     [0, 0.25, 0.5, 0.75, 1].forEach(function (f) { var v = f * ymax / 1.1, yy = y(v);
       svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#e8e8e8"/>' +
              '<text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#5a5a5a">' + pct(v) + '</text>'; });
+    var gy = y(1 / G), gx = L + Math.min(G, n) * pw;
+    svg += '<rect x="' + L + '" y="' + gy + '" width="' + (gx - L) + '" height="' + ((H - B) - gy) + '" fill="#9a9a9a" fill-opacity="0.22" stroke="#7a7a7a" stroke-dasharray="5 4"/>';
+    svg += '<text x="' + (gx - 6) + '" y="' + (gy - 5) + '" text-anchor="end" font-size="11" fill="#5a5a5a">GIFT-Eval: ' + pct(1 / G) +
+           ' on each of ' + G + ' leads' + (G > n ? ' (shown to ' + n + ')' : '') + '</text>';
     for (var k = 0; k < n; k++) {
       var x = L + k * pw + 1, bw = Math.max(1, pw - 2), y0 = y(w[k]), h = Math.max(0, (H - B) - y0);
       svg += '<rect class="hwb" x="' + x + '" y="' + y0 + '" width="' + bw + '" height="' + h + '" rx="' + Math.min(4, bw / 2) + '" fill="#4a3aff"/>';
       svg += '<rect class="hwh" data-i="' + k + '" x="' + (L + k * pw) + '" y="' + T + '" width="' + pw + '" height="' + (H - T - B) + '" fill="transparent"/>';
       if (k === 0 || (k + 1) % Math.ceil(n / 12) === 0) svg += '<text x="' + (x + bw / 2) + '" y="' + (H - B + 16) + '" text-anchor="middle" font-size="11" fill="#5a5a5a">' + (k + 1) + '</text>';
     }
-    var ug = y(1 / 48), ue = L + Math.min(48, n) * pw;
-    svg += '<line x1="' + L + '" x2="' + ue + '" y1="' + ug + '" y2="' + ug + '" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="5 4"/>';
     svg += '<text x="' + (W - R) + '" y="' + (H - 2) + '" text-anchor="end" font-size="11" fill="#5a5a5a">lead (' + unit + 's ahead)</text></svg>';
     var box = document.getElementById('hw-chart'); box.innerHTML = svg + '<div class="hw-tip"></div>';
     var tip = box.querySelector('.hw-tip');
