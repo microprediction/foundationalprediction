@@ -187,11 +187,11 @@ NAV = """  <header class="site-header">
     <div class="nav-inner">
       <a class="brand" href="./index.html">foundational prediction</a>
       <nav>
-        <span class="menu" tabindex="0"><span class="menu-label">Leaderboard &#9662;</span>
+        <span class="menu" tabindex="0"><span class="menu-label">Accuracy &#9662;</span>
           <span class="drop">
             <a href="./index.html">Next data point (k = 1)</a>
-            <a href="./gift.html">GIFT reconciliation</a>
             <a href="./horizon-weights.html">Horizon weights</a>
+            <a href="./methodology.html">Methodology</a>
           </span>
         </span>
         <span class="menu" tabindex="0"><span class="menu-label">Performance &#9662;</span>
@@ -207,10 +207,14 @@ NAV = """  <header class="site-header">
             <a href="./laplacepp.html">granger</a>
           </span>
         </span>
-        <a href="./methodology.html">Methodology</a>
         <a href="./papers.html">Papers</a>
-        <a href="https://skaters.microprediction.org/">skaters</a>
         <a href="https://github.com/microprediction/foundationalprediction">GitHub</a>
+        <span class="menu" tabindex="0"><span class="menu-label">Other &#9662;</span>
+          <span class="drop">
+            <a href="https://skaters.microprediction.org/">skaters</a>
+            <a href="./other-benchmarks.html">Other benchmarks</a>
+          </span>
+        </span>
       </nav>
     </div>
   </header>"""
@@ -328,20 +332,34 @@ def index(vs, cov, warm, mb, prov, perf_meta):
 def methodology(prov):
     body = """
     <h1>Methodology</h1>
-    <p class="lede">How the leaderboards are scored. How laplace and granger (the trained laplace, formerly shown here as laplace++) are built, and the
+    <p class="lede">How the accuracy tables are scored. How laplace and granger (the trained laplace) are built, and the
       transforms and ensembles underneath them, is in the
       <a href="https://skaters.microprediction.org/guide.html">skaters guide</a>.</p>
     <h2>The question</h2>
     <p>Which model should forecast the next observation of a stream? That question needs the one-step
       metric isolated. Suites that pool steps 1 to H into one score cannot answer it, and a model that is
-      strong at step one and ordinary after is indistinguishable there from one that is flat.</p>
+      strong at step one and ordinary after is indistinguishable there from one that is flat. Why the
+      next step carries most of the weight for a trader, and how much later steps carry once trading
+      costs money, is on the <a href="horizon-weights.html">horizon weights</a> page and in the
+      <a href="horizon-note.pdf">horizon note</a>.</p>
+    <h2>The panels</h2>
+    <p>Economic series from FRED at weekly, monthly and daily frequency, daily price series, and the
+      414 M4 hourly series. The target is the one-step change of each series: its first difference, or
+      its log difference for a strictly positive series.</p>
     <h2>The protocol</h2>
-    <p>Every model forecasts the one-step change of a series from a fixed context, rolling over a test
-      window; every forecast becomes a full predictive density scored by log likelihood and CRPS at the
-      realised value. Pretrained models run zero-shot, each in its own environment, on CPU. Their
-      quantile outputs are turned into densities by a stated reconstruction: native levels where the
-      model emits them (21 for Timestral and t0-gamma), the generous bandwidth otherwise, because a
-      tight reconstruction of nine deciles manufactures about half a nat of apparent deficit.</p>
+    <p>Every model forecasts the next change from the 128 changes before it, rolling over the last 64
+      steps of each series, and every forecast becomes a full predictive density scored by log
+      likelihood and CRPS at the realised value. laplace sees the whole history up to each step and the
+      classical models its last 750 observations. Pretrained models run zero-shot, each in its own environment and at a pinned
+      checkpoint, on CPU, and receive the same 128 changes as their context. Feeding them levels
+      instead has been checked for TimeH2O and Chronos-2 and is reported as separate
+      <code>(levels)</code> arms; it does not change the picture on the economic panels.</p>
+    <p>Quantile outputs become densities by a stated reconstruction. A model is scored on its native
+      levels where it emits more than nine (21 for Timestral, t0-gamma, Chronos-2 and ChakraTS-OS; 99 for
+      PatchTST-FM, TS-ICL and Kumo), and through the generous bandwidth
+      when it emits nine deciles, because a tight reconstruction of nine deciles manufactures about half
+      a nat of apparent deficit. Models that emit sample paths are not on the tables: their
+      reconstructed densities carry sampling noise the quantile models do not.</p>
     <p>A series is left out when its outcomes over the test window take fewer than three distinct
       values. Most such series never move in the window (425 of 3,013 weekly test windows are all
       zero), and a log score on them measures how sharply a model spikes at zero. The rule uses only
@@ -359,9 +377,12 @@ def methodology(prov):
     <p>The classical baselines in published suites are fit once at the window origin and never updated.
       Here every baseline is online: it sees every observation before it forecasts the next. The gap
       between foundation models and classical methods shown here is therefore the gap a practitioner
-      running a stream would see. AutoARIMA, AutoETS, AutoTheta and GARCH-t are refit at every step.</p>
+      running a stream would see. AutoETS, AutoTheta, GARCH-t and the smooth package's models are refit
+      at every step on the trailing 750 observations. AutoARIMA chooses its order once, on the history
+      before the test window, and re-estimates its coefficients at every step on the same trailing
+      window.</p>
     <h2>Trained models</h2>
-    <p>granger (formerly labelled laplace++ on this site) is the one trained model here. It is trained on half of each panel, split by series
+    <p>granger is the one trained model here. It is trained on half of each panel, split by series
       family, and every number shown for it is on the other half. Training data added from outside the
       panel is never one of the held-out series. How it is built and what it guarantees are on the
       <a href="laplacepp.html">granger</a> page.</p>
@@ -369,12 +390,9 @@ def methodology(prov):
     <p>Only the best models in each class, each with public code and a pinned checkpoint that was run
       here. Submissions that cannot be rerun are not listed.</p>
     <h2>Licences and versions</h2>
-    <p>The licence column gives each model's terms. Timestral and TiRex are free below a revenue
-      threshold; TimesFM 3.0 and TimeH2O are licensed for testing, evaluation and research only, and
-      Moirai 2.0 (CC BY-NC 4.0) for non-commercial use; the other foundation models, laplace, granger and the classical models are open. All
-      evaluation here is non-commercial benchmarking. TimeH2O is h2oai/timeh2o-v1 at Hugging Face
-      revision c556990, whose weights are unchanged since revision 60b68fa of 2026-10-22, run zero-shot
-      on CPU on 2026-11-03 and 2026-11-04 by the protocol above.</p>
+    <p>The licence column gives each model's terms. %LICENCES% All evaluation here is non-commercial
+      benchmarking. Every pretrained model runs at a pinned checkpoint revision, stated on its model
+      page.</p>
     <h2>Training-data overlap</h2>
     <p>A pretrained model may have seen the evaluation series, or earlier stretches of them, in
       training. The panels are FRED economic and price series and the M4 hourly set. What each model's
@@ -409,6 +427,18 @@ def methodology(prov):
       <a href="https://skaters.microprediction.org/benchmarks.html">skaters.microprediction.org</a>,
       which carries the per-model pages, the sandwich results and the papers.</p>
 """
+    def _names(cls):
+        out = sorted({FP_MODELS[a][0] for a, lic in FP_LICENSES.items() if lic[1] == cls and a in FP_MODELS},
+                     key=str.lower)
+        return ", ".join(out[:-1]) + (" and " if len(out) > 1 else "") + out[-1] if out else ""
+    restricted, noncomm = _names("restricted"), _names("noncommercial")
+    lic = []
+    if restricted:
+        lic.append(f"{restricted} are free below a revenue threshold.")
+    if noncomm:
+        lic.append(f"{noncomm} are licensed for non-commercial use, research or evaluation only.")
+    lic.append("The other models, laplace, granger and the classical models included, are open.")
+    body = body.replace("%LICENCES%", " ".join(lic))
     return page("Foundational prediction: methodology", body,
                 "How the tables are computed: one-step densities, paired Diebold-Mariano tests, online baselines, a family split for trained models.")
 
@@ -421,6 +451,58 @@ def horizons():
       being scored; the page fills in as they land.</p>
 """
     return page("Foundational prediction: horizons", body, "Per-horizon scores, each step isolated.")
+
+
+# Other public benchmarks of forecasting models. Every link was checked to resolve
+# (2026-12-03); add a row only after opening the site.
+OTHER_BENCHMARKS = [
+    ("GIFT-Eval", "Salesforce", "https://huggingface.co/spaces/Salesforce/GIFT-Eval",
+     "https://github.com/SalesforceAIResearch/gift-eval",
+     "Many datasets at short, medium and long horizons. Each configuration is scored over its whole "
+     "prediction length by MASE and by a quantile loss on nine levels, and aggregated by geometric mean."),
+    ("fev-bench", "AutoGluon (AWS)", "https://huggingface.co/spaces/autogluon/fev-leaderboard",
+     "https://github.com/autogluon/fev",
+     "Forecasting tasks with and without covariates, scored as skill against a seasonal-naive "
+     "baseline with bootstrap intervals."),
+    ("BOOM", "Datadog", "https://huggingface.co/spaces/Datadog/BOOM",
+     "https://huggingface.co/datasets/Datadog/BOOM",
+     "Observability metrics from Datadog's platform, a domain that the public collections cover little."),
+    ("OpenTS (TFB)", "decisionintelligence", "https://decisionintelligence.github.io/OpenTS/",
+     "https://github.com/decisionintelligence/TFB",
+     "Univariate and multivariate point forecasting across many datasets, with classical, deep and "
+     "foundation models under one pipeline."),
+    ("ProbTS", "Microsoft", "https://github.com/microsoft/ProbTS", "",
+     "Point and probabilistic forecasting at short and long horizons, comparing task-specific models "
+     "with foundation models."),
+    ("Monash Time Series Forecasting Archive", "Monash University", "https://forecastingdata.org", "",
+     "The archive of datasets that most of the suites above draw on, with baseline results per dataset."),
+    ("Time-Series-Library", "THUML, Tsinghua", "https://github.com/thuml/Time-Series-Library", "",
+     "A library and leaderboard for deep forecasting models, mostly long-horizon point forecasting."),
+    ("Foundation time series arena", "Nixtla",
+     "https://github.com/Nixtla/nixtla/tree/main/experiments/foundation-time-series-arena", "",
+     "A comparison of time-series foundation models with statistical baselines."),
+]
+
+
+def other_benchmarks():
+    rows = "".join(
+        f'<tr><td><a href="{url}">{name}</a>'
+        f'{" &middot; <a href=" + chr(34) + code + chr(34) + ">" + ("data" if "/datasets/" in code else "code") + "</a>" if code else ""}</td>'
+        f'<td>{who}</td><td style="white-space:normal">{what}</td></tr>'
+        for name, who, url, code, what in OTHER_BENCHMARKS)
+    body = f"""
+    <h1>Other benchmarks</h1>
+    <p class="lede">Public benchmarks and leaderboards for forecasting models, foundation models included.</p>
+    <p>This site differs from them in the question it asks: which model should forecast the next value
+      of a stream. It scores the one-step predictive density by log score and CRPS, pairs models per
+      series, keeps every baseline online, and states each model's training-data overlap with the
+      panels. The suites below pool their scores over longer horizons and mostly score quantiles or
+      points; each answers its own question, and several are the source of the models run here.</p>
+    <table class="lb"><thead><tr><th>benchmark</th><th>maintained by</th><th>what it scores</th></tr></thead>
+    <tbody>{rows}</tbody></table>
+"""
+    return page("Foundational prediction: other benchmarks", body,
+                "Other public benchmarks and leaderboards for forecasting and foundation models.")
 
 
 def gift():
@@ -1274,7 +1356,8 @@ def main():
     perf_by = {(r["model"], r["regime"]): r["ms"] for r in perf["rows"]}
     for spec in specs:
         open(os.path.join(OUT, f"model-{spec['slug']}.html"), "w").write(model_page(spec, prov, perf_by, mb, sizes(f3)))
-    open(os.path.join(OUT, "gift.html"), "w").write(gift())
+    # gift.html (the GIFT-Eval reconciliation) is not built until the reconciliation exists
+    open(os.path.join(OUT, "other-benchmarks.html"), "w").write(other_benchmarks())
     open(os.path.join(OUT, "papers.html"), "w").write(papers_page(prov))
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     json.dump(prov, open(os.path.join(OUT, "provenance.json"), "w"), indent=1)
