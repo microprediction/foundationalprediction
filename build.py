@@ -458,6 +458,8 @@ FP_MODELS = {
     "CSP": ("CSP", "conformal"), "CSP&lap": ("CSP & laplace portfolio", "conformal"),
     "AutoARIMA": ("AutoARIMA", "classical"), "AutoETS": ("AutoETS", "classical"),
     "AutoTheta": ("AutoTheta", "classical"), "GARCH-t": ("GARCH-t", "classical"),
+    # Svetunkov's smooth (skaters #411): the strongest of its four automatic models is the headline
+    "smooth-AutoMSARIMA": ("smooth MSARIMA", "classical"),
     # November 2026 additions (skaters #383): headline arms, native levels where the model has 99
     "PatchTST-FM-r2(q99)": ("PatchTST-FM r2", "foundation"), "Tafsut-base(wide)": ("Tafsut", "foundation"),
     "Tabby-Pretrain(q99)": ("Tabby-Pretrain", "foundation"), "Yug(wide)": ("Yug", "foundation"),
@@ -506,6 +508,7 @@ FP_LICENSES = {
     "AutoETS": _APACHE[:2] + ("https://github.com/Nixtla/statsforecast",) + _APACHE[3:],
     "AutoTheta": _APACHE[:2] + ("https://github.com/Nixtla/statsforecast",) + _APACHE[3:],
     "GARCH-t": ("NCSA", "open", "https://github.com/bashtage/arch/blob/main/LICENSE.md", "University of Illinois/NCSA (arch package): commercial use allowed"),
+    "smooth-AutoMSARIMA": ("LGPL-2.1+", "open", "https://github.com/openforecast-org/smooth", "GNU LGPL 2.1 or later (smooth package): commercial use allowed"),
     "PatchTST-FM-r2(q99)": ("OpenMDW-1.0", "open", "https://huggingface.co/ibm-granite/granite-timeseries-patchtst-fm-r2",
                             "OpenMDW-1.0 (Open Model, Data and Weights): commercial use allowed"),
     "Tafsut-base(wide)": ("MIT", "open", "https://huggingface.co/Tafsut-FM/tafsut-univariate-base", "MIT: commercial use allowed"),
@@ -545,7 +548,7 @@ EXPLORER_MODELS = [
     "PatchTST-FM-r2(q99)", "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL(q99)", "Kumo-large-reg(q99)",
     "ChakraTS-OS-10M(q21)",
     "CSP", "CSP&lap",
-    "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t",
+    "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t", "smooth-AutoMSARIMA",
 ]
 
 FP_STRATA = [
@@ -966,19 +969,20 @@ _LOCAL_MODELS = {
                       ("CSP@lap", "PIT-recalibrated against laplace"), ("CSP+lap", "on laplace's residuals"), ("CSP~lap", "laplace on its residuals")]),
     "autoarima": dict(name="AutoARIMA", kind="classical", vendor="Nixtla (statsforecast)", version="statsforecast", license="Apache-2.0",
                       blurb="Automatic ARIMA order selection by AICc, the classical workhorse.",
-                      note="Refit at every step on the full history to date, so it is online in the sense every arm here is: it "
-                           "sees every observation before forecasting the next. The +id, +aci and +pid arms add a conformal "
+                      note="The order is chosen once by AICc on the history before the test window; the coefficients are "
+                           "re-estimated at every step on the trailing 750 observations, so it sees every observation before "
+                           "forecasting the next. The +id, +aci and +pid arms add a conformal "
                            "interval, adaptive conformal inference and a PID-controlled conformal interval on top.",
                       links=[("Code", "https://github.com/Nixtla/statsforecast")],
                       arch="Gaussian predictive from the fitted ARIMA; the conformal wrappers adjust its quantiles.",
                       arms=[("AutoARIMA", "refit every step"), ("AutoARIMA+id", "with a conformal interval"), ("AutoARIMA+aci", "with ACI"), ("AutoARIMA+pid", "with a PID conformal interval")]),
     "autoets": dict(name="AutoETS", kind="classical", vendor="Nixtla (statsforecast)", version="statsforecast", license="Apache-2.0",
                     blurb="Automatic exponential smoothing with error, trend and seasonal components chosen by AICc.",
-                    note="Refit at every step on the full history to date.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
+                    note="Refit at every step on the trailing 750 observations.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
                     arch="Gaussian predictive from the fitted state-space form.", arms=[("AutoETS", "refit every step")]),
     "autotheta": dict(name="AutoTheta", kind="classical", vendor="Nixtla (statsforecast)", version="statsforecast", license="Apache-2.0",
                       blurb="The Theta method, the M3 competition winner, with its parameters chosen automatically.",
-                      note="Refit at every step on the full history to date.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
+                      note="Refit at every step on the trailing 750 observations.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
                       arch="Gaussian predictive around the theta-line forecast.", arms=[("AutoTheta", "refit every step")]),
     "garcht": dict(name="GARCH-t", kind="classical", vendor="Kevin Sheppard (arch)", version="arch", license="NCSA",
                    blurb="GARCH(1,1) with Student-t innovations: the standard model for returns with volatility clustering.",
@@ -986,6 +990,24 @@ _LOCAL_MODELS = {
                    links=[("Code", "https://github.com/bashtage/arch")],
                    arch="Conditional-variance recursion with heavy-tailed innovations; a fitted scale, not a mean model.",
                    arms=[("GARCH-t", "refit every step")]),
+    "smooth": dict(name="smooth", kind="classical", vendor="Ivan Svetunkov (smooth)", version="1.2.0 (Python)",
+                   license="LGPL-2.1+",
+                   blurb="Svetunkov's smooth package: state-space models fitted by likelihood with automatic "
+                         "selection. ADAM covers ETS and ARIMA in one framework; CES is complex exponential smoothing.",
+                   note="The Python port, refit at every step (model selection and estimation) on the trailing 750 "
+                        "observations, the window every classical arm uses, with season 12 on monthly and 24 on hourly "
+                        "series and none on daily or weekly. The analytic "
+                        "90% interval is read as a Gaussian. TBATS is not run: in version 1.2.0 it floors its forecasts "
+                        "at zero (reported upstream as openforecast-org/smooth#447). On the weekly panel smooth cannot "
+                        "fit 262 mostly-zero series, so its weekly rows cover the rest.",
+                   links=[("Code", "https://github.com/openforecast-org/smooth"),
+                          ("Book", "https://openforecast.org/adam/")],
+                   arch="Gaussian predictive from the selected state-space model. MSARIMA is the headline arm, the "
+                        "strongest of the four on every panel.",
+                   arms=[("smooth-AutoMSARIMA", "multiple seasonal ARIMA, automatic orders"),
+                         ("smooth-AutoADAM", "ADAM, automatic ETS form"),
+                         ("smooth-AutoCES", "complex exponential smoothing"),
+                         ("smooth-ES", "exponential smoothing")]),
 }
 
 
@@ -1006,7 +1028,7 @@ def model_specs():
                         license=m.get("license", ""), blurb=m.get("blurb", ""), note=m.get("note", ""), links=m.get("links", []),
                         arch=m.get("arch", ""), arms=arms))
     out.sort(key=lambda d: d["name"].lower())
-    for slug in ("csp", "autoarima", "autoets", "autotheta", "garcht"):
+    for slug in ("csp", "autoarima", "autoets", "autotheta", "garcht", "smooth"):
         m = dict(_LOCAL_MODELS[slug]); m["slug"] = slug
         m["arms"] = [(a, lab) for a, lab in m["arms"] if a in arms_in_store]
         out.append(m)
@@ -1035,6 +1057,7 @@ MODEL_REFS = {
                   'Hyndman, R. J. and Billah, B. (2003). Unmasking the Theta method. <i>International Journal of Forecasting</i> 19(2), 287&ndash;290. <a href="https://doi.org/10.1016/S0169-2070(01)00143-1">doi:10.1016/S0169-2070(01)00143-1</a>'],
     "garcht": ['Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. <i>Journal of Econometrics</i> 31(3), 307&ndash;327. <a href="https://doi.org/10.1016/0304-4076(86)90063-1">doi:10.1016/0304-4076(86)90063-1</a>',
                'Bollerslev, T. (1987). A conditionally heteroskedastic time series model for speculative prices and rates of return. <i>Review of Economics and Statistics</i> 69(3), 542&ndash;547. <a href="https://doi.org/10.2307/1925546">doi:10.2307/1925546</a>'],
+    "smooth": ['Svetunkov, I. (2023). <i>Forecasting and Analytics with the Augmented Dynamic Adaptive Model (ADAM)</i>. Chapman and Hall/CRC. <a href="https://doi.org/10.1201/9781003452652">doi:10.1201/9781003452652</a>; online edition <a href="https://openforecast.org/adam/">openforecast.org/adam</a>'],
 }
 NO_PAPER = {"timestral", "timeh2o", "ciproto", "hirondel", "simons", "timessm"}
 SITE_PAPERS = ['Cotton, P. (2026). A stronger univariate benchmark for foundational time-series model evaluation. <a href="https://skaters.microprediction.org/papers.html">skaters papers</a> (the protocol and the reconstruction question used on every table here).',
