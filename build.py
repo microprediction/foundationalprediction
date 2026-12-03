@@ -886,8 +886,8 @@ def laplacepp_page(prov):
 
 PAPERS = [
     dict(slug="horizon-note",
-         title="On the Importance of Evaluating Foundational Time-Series Models One Step Ahead in an Investment Context",
-         authors="Peter Cotton", status="technical note, November 2026",
+         title="Financially Motivated Horizon-Weighting in Foundational Time-Series Model Evaluation",
+         authors="Peter Cotton", status="technical note, December 2026",
          discuss="https://lnkd.in/p/eyQ_AQTB"),
 ]
 
@@ -1061,7 +1061,7 @@ MODEL_REFS = {
 }
 NO_PAPER = {"timestral", "timeh2o", "ciproto", "hirondel", "simons", "timessm"}
 SITE_PAPERS = ['Cotton, P. (2026). A stronger univariate benchmark for foundational time-series model evaluation. <a href="https://skaters.microprediction.org/papers.html">skaters papers</a> (the protocol and the reconstruction question used on every table here).',
-               'Cotton, P. (2026). On the importance of evaluating foundational time-series models one step ahead in an investment context. <a href="./horizon-note.pdf">PDF</a> (why the leaderboards are one step ahead).']
+               'Cotton, P. (2026). Financially motivated horizon-weighting in foundational time-series model evaluation. <a href="./horizon-note.pdf">PDF</a> (why the leaderboards are one step ahead).']
 
 
 def references_block(spec):

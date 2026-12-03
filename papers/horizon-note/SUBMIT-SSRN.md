@@ -1,16 +1,16 @@
-# SSRN submission: On the Importance of Evaluating Foundational Time-Series Models One Step Ahead in an Investment Context
+# SSRN submission: Financially Motivated Horizon-Weighting in Foundational Time-Series Model Evaluation
 
 Upload `horizon-note.pdf` (compiled from `horizon-note.tex` with `tectonic horizon-note.tex`; the served copy is https://foundationalprediction.com/horizon-note.pdf).
 
-**Title.** On the Importance of Evaluating Foundational Time-Series Models One Step Ahead in an Investment Context
+**Title.** Financially Motivated Horizon-Weighting in Foundational Time-Series Model Evaluation
 
 **Author.** Peter Cotton (ORCID 0000-0003-1832-2924), Microprediction
 
 **Date.** December 2026
 
-**Abstract** (plain text, 205 words).
+**Abstract** (plain text, 103 words).
 
-Popular benchmarks for foundational time-series models pool forecast errors over long horizons. Under frictionless log utility, an investor who can trade every interval in a liquid market does not use those horizons: the optimal position depends only on the conditional distribution of the next return, and the investor's expected log-wealth regret from trading on a forecast is bounded by the forecast's excess expected log loss, the relative entropy D_KL(P||Q) of the truth P from the forecast Q. With transaction costs, quadratic or proportional, the weight on a later lead is the share of today's holding still in place at that lead, and the weights shift toward the next interval as costs fall. The one-step predictive is therefore the object to evaluate for that investor, its excess expected log loss controls the investor's regret without ranking imperfect forecasts' decisions, and a score pooled over horizons does not establish superiority for that decision. Two examples mark the limits: a model better at one step can be worse at twelve while iterating its own dynamics, and a forecast closer to the truth in relative entropy can induce the worse position. We recommend reporting one step ahead on its own and including an iterated one-step model among multi-step baselines.
+Benchmarks of foundational time-series models count every forecast lead equally. A trading investor does not. Under frictionless log utility only the next interval matters, and expected regret is bounded by the forecast's excess log loss. With quadratic or proportional costs, a lead's weight is proportional to the probability that today's holding is still in place there. These weights fall with the lead and concentrate on the first as costs fall. A score pooled over horizons therefore does not show which forecast serves the investor better. We recommend reporting one step ahead on its own and including an iterated one-step model among multi-step baselines.
 
 **Keywords.** forecast evaluation; foundation models; time series; log score; Kelly criterion; myopic portfolio choice; transaction costs; direct and iterated forecasting; GIFT-Eval
 

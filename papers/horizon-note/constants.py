@@ -18,6 +18,7 @@ import horizon_weights as hw  # noqa: E402
 HALF_LIFE = 10.0
 COSTS = [("A", 0.25), ("B", 1.0), ("C", 4.0), ("D", 8.0)]     # proportional cost in multiples of alpha
 N_PLOT = 24
+GIFT_H = {"M": 12, "W": 8, "D": 30, "H": 48, "T": 48, "S": 60}   # GIFT-Eval PRED_LENGTH_MAP (short term)
 STEPS = 600000
 
 
@@ -41,6 +42,14 @@ def main():
         rows.append("%g & %.0f & %.0f & %.1f & %.1f & %.2f \\\\" % (
             ca, 100 * w[0], 100 * sum(w[:5]), 100 * beyond, mean_lead, net))
     out.append("\\newcommand{\\HNtablerows}{%\n" + "\n".join(rows) + "}")
+
+    # GIFT-Eval's flat weights: every lead 1..H scored equally, w_j = 1/H. Short-term H by
+    # frequency from PRED_LENGTH_MAP in src/gift_eval/data.py (SalesforceAIResearch/gift-eval
+    # at 40124b1); the medium and long terms multiply H by 10 and 15.
+    for tag, horizon in (("Monthly", GIFT_H["M"]), ("Daily", GIFT_H["D"])):
+        out.append("\\newcommand{\\HNgift%s}{%s}" % (tag, " ".join(
+            "(%d,%.4f)" % (j, 1.0 / horizon if j <= horizon else 0.0) for j in range(1, N_PLOT + 1))))
+        out.append("\\newcommand{\\HNgiftH%s}{%d}" % (tag, horizon))
 
     # The trading settings of foundationalprediction.com/horizon-weights.html, read from the
     # data file that page is built from (written by horizon_weights.write_data()).

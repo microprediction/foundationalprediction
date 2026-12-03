@@ -18,7 +18,7 @@
 \newcommand{\F}{\mathcal{F}}
 \newcommand{\KL}{D_{\mathrm{KL}}}
 
-\title{On the Importance of Evaluating Foundational Time-Series Models One Step Ahead in an Investment Context}
+\title{Financially Motivated Horizon-Weighting in Foundational Time-Series Model Evaluation}
 \author{Peter Cotton}
 \date{December 2026}
 \input{horizon-note-constants}
@@ -27,7 +27,7 @@
 \maketitle
 
 \begin{abstract}
-Popular benchmarks for foundational time-series models pool forecast errors over long horizons. Under frictionless log utility, an investor who can trade every interval in a liquid market does not use those horizons: the optimal position depends only on the conditional distribution of the next return, and the investor's expected log-wealth regret from trading on a forecast is bounded by the forecast's excess expected log loss, the relative entropy $D_{\mathrm{KL}}(P\|Q)$ of the truth $P$ from the forecast $Q$. With transaction costs, quadratic or proportional, the weight on a later lead is the share of today's holding still in place at that lead, and the weights shift toward the next interval as costs fall. The one-step predictive is therefore the object to evaluate for that investor, its excess expected log loss controls the investor's regret without ranking imperfect forecasts' decisions, and a score pooled over horizons does not establish superiority for that decision. Two examples mark the limits: a model better at one step can be worse at twelve while iterating its own dynamics, and a forecast closer to the truth in relative entropy can induce the worse position. We recommend reporting one step ahead on its own and including an iterated one-step model among multi-step baselines.
+Benchmarks of foundational time-series models count every forecast lead equally. A trading investor does not. Under frictionless log utility only the next interval matters, and expected regret is bounded by the forecast's excess log loss. With quadratic or proportional costs, a lead's weight is proportional to the probability that today's holding is still in place there. These weights fall with the lead and concentrate on the first as costs fall. A score pooled over horizons therefore does not show which forecast serves the investor better. We recommend reporting one step ahead on its own and including an iterated one-step model among multi-step baselines.
 \end{abstract}
 
 \section{Setting}
@@ -195,9 +195,11 @@ cost $c/\alpha$ & lead 1 (\%) & leads 1--5 (\%) & beyond lead 12 (\%) & mean lea
 \addplot+[blue!70!black] coordinates {\HNcoordsB}; \addlegendentry{$c/\alpha = \HNcostB$}
 \addplot+[red!70!black] coordinates {\HNcoordsC}; \addlegendentry{$c/\alpha = \HNcostC$}
 \addplot+[orange!90!black] coordinates {\HNcoordsD}; \addlegendentry{$c/\alpha = \HNcostD$}
+\addplot+[black!55, dashed, no marks] coordinates {\HNgiftMonthly}; \addlegendentry{GIFT-Eval, monthly ($H = \HNgiftHMonthly$)}
+\addplot+[black!55, densely dotted, no marks] coordinates {\HNgiftDaily}; \addlegendentry{GIFT-Eval, daily ($H = \HNgiftHDaily$)}
 \end{axis}
 \end{tikzpicture}
-\caption{Survival weights of equation~\eqref{eq:survival} by lead for the four costs of Table~\ref{tab:survival}. Every curve falls with the lead. A lower cost puts the weight on the first lead.}
+\caption{Survival weights of equation~\eqref{eq:survival} by lead for the four costs of Table~\ref{tab:survival}. Every curve falls with the lead. A lower cost puts the weight on the first lead. The grey lines are the flat weights $1/H$ that GIFT-Eval gives every lead of its short-term prediction length $H$; its medium and long terms are ten and fifteen times longer.}
 \label{fig:survival}
 \end{figure}
 
@@ -207,10 +209,11 @@ Table~\ref{tab:presets} applies the same calculation to seven trading settings. 
 
 \begin{table}[t!]
 \centering
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrrrrrr}
 \toprule
-setting & cost (bp) & $\sigma$ (\%) & IC & half-life & $c/\alpha$ & lead 1 (\%) & leads 1--5 (\%) & mean lead \\
+setting & cost (bp) & $\sigma$ (\%) & IC & half-life & $c/\alpha$ & $w_1$ (\%) & $w_1{+}\dots{+}w_5$ (\%) & mean lead \\
 \midrule
 \HNpresetrows
 \bottomrule
@@ -221,7 +224,7 @@ setting & cost (bp) & $\sigma$ (\%) & IC & half-life & $c/\alpha$ & lead 1 (\%) 
 
 The survival weights are local. They are the sensitivity of the trade at one state, and the band is not linear in the forecasts, so the caution of Section~2.3 about per-horizon scores applies here as well. They depend on the law of the signal through $\tau$. The quadratic weights depend on the cost alone.
 
-For the benchmark question the conclusion of the quadratic model survives a proportional cost. Lower costs move the weight to the first lead, and no cost puts all of it there. A trader whose cost is several times the expected price change of an interval does use later leads, and Table~\ref{tab:survival} says how much.
+For the benchmark question the conclusion of the quadratic model survives a proportional cost. Lower costs move the weight to the first lead, and no cost puts all of it there. A trader whose cost is several times the expected price change of an interval does use later leads, and Table~\ref{tab:survival} says how much. GIFT-Eval weights every lead of its prediction length equally, $1/\HNgiftHMonthly$ for a monthly series and $1/\HNgiftHDaily$ for a daily one in its short term (Figure~\ref{fig:survival}). Even the costliest trader of Table~\ref{tab:survival} puts more weight on the first lead than on any lead beyond it.
 
 \subsection{Excluded constraints and payoffs}
 

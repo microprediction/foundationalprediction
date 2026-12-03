@@ -115,13 +115,13 @@
       <code>papers/</code> in the repository, with the PDF served from this site.</p>
 
     <div class="paper">
-      <h2><a href="./horizon-note.pdf">On the Importance of Evaluating Foundational Time-Series Models One Step Ahead in an Investment Context</a></h2>
-      <p class="meta muted small">Peter Cotton &middot; technical note, November 2026 &middot;
+      <h2><a href="./horizon-note.pdf">Financially Motivated Horizon-Weighting in Foundational Time-Series Model Evaluation</a></h2>
+      <p class="meta muted small">Peter Cotton &middot; technical note, December 2026 &middot;
         <a href="./horizon-note.pdf">PDF</a> &middot;
         <a href="https://github.com/microprediction/foundationalprediction/blob/main/papers/horizon-note/horizon-note.tex">tex</a> &middot;
         <a href="https://github.com/microprediction/foundationalprediction/blob/main/papers/horizon-note/horizon-note.bib">bib</a> &middot;
         <a href="https://lnkd.in/p/eyQ_AQTB">Discuss</a></p>
-      <p class="abstract">Popular benchmarks for foundational time-series models pool forecast errors over long horizons. Under frictionless log utility, an investor who can trade every interval in a liquid market does not use those horizons: the optimal position depends only on the conditional distribution of the next return, and the investor's expected log-wealth regret from trading on a forecast is bounded by the forecast's excess expected log loss, the relative entropy <i>D</i><sub>KL</sub>(<i>P</i>&#8214;<i>Q</i>) of the truth P from the forecast Q. With transaction costs, in the quadratic model of G&acirc;rleanu and Pedersen, later horizons enter through the expected-return path with weights that shift toward the next interval as costs fall. The one-step predictive is therefore the object to evaluate for that investor, its excess expected log loss controls the investor's regret without ranking imperfect forecasts' decisions, and a score pooled over horizons does not establish superiority for that decision. Two examples mark the limits: a model better at one step can be worse at twelve while iterating its own dynamics, and a forecast closer to the truth in relative entropy can induce the worse position. We recommend reporting one step ahead on its own and including an iterated one-step model among multi-step baselines.</p>
+      <p class="abstract">Benchmarks of foundational time-series models count every forecast lead equally. A trading investor does not. Under frictionless log utility only the next interval matters, and expected regret is bounded by the forecast's excess log loss. With quadratic or proportional costs, a lead's weight is proportional to the probability that today's holding is still in place there. These weights fall with the lead and concentrate on the first as costs fall. A score pooled over horizons therefore does not show which forecast serves the investor better. We recommend reporting one step ahead on its own and including an iterated one-step model among multi-step baselines.</p>
     </div>
     <h2>Related</h2>
     <p>The benchmark paper that defines the protocol used here,
