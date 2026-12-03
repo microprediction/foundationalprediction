@@ -203,6 +203,22 @@ cost $c/\alpha$ & lead 1 (\%) & leads 1--5 (\%) & beyond lead 12 (\%) & mean lea
 
 Fix an example. Let $\mu$ be a first-order autoregression with a half-life of \HNhalflife\ intervals and standard deviation $\alpha$, and measure the cost in multiples of $\alpha$. We solve \eqref{eq:prop} on a grid with $\rho = 0$ and record the times between trades over \HNsteps\ simulated intervals under the optimal policy. Table~\ref{tab:survival} and Figure~\ref{fig:survival} give the weights pooled over trades. The first lead carries \HNwOneA\ percent of the weight at a cost of $\alpha/4$ and \HNwOneD\ percent at $8\alpha$, where \HNbeyondD\ percent lies beyond lead twelve.
 
+Table~\ref{tab:presets} applies the same calculation to seven trading settings. Each fixes a cost, a volatility, an information coefficient and a half-life, and the ratio $c/\alpha$ follows from them. Index futures at one basis point put \HNpFutures\ percent of the weight on the first lead. Large-cap equity at five basis points puts \HNpLargecap\ percent there. Daily equity at thirty basis points puts \HNpEquity\ percent there, and hourly crypto at a taker's ten basis points \HNpCrypto\ percent. The ratio $c/\alpha$ decides most of the ordering, and the half-life moves the weights little.
+
+\begin{table}[t!]
+\centering
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+setting & cost (bp) & $\sigma$ (\%) & IC & half-life & $c/\alpha$ & lead 1 (\%) & leads 1--5 (\%) & mean lead \\
+\midrule
+\HNpresetrows
+\bottomrule
+\end{tabular}
+\caption{Survival weights in seven trading settings. $\sigma$ is the volatility of one interval, IC the correlation of the forecast with the outcome, and $\alpha = \mathrm{IC}\cdot\sigma$ the standard deviation of the expected price change. The half-life is in intervals of the setting. Each row pools the trades of \HNpresetsteps\ simulated intervals under the optimal policy, with $\rho = 0$.}
+\label{tab:presets}
+\end{table}
+
 The survival weights are local. They are the sensitivity of the trade at one state, and the band is not linear in the forecasts, so the caution of Section~2.3 about per-horizon scores applies here as well. They depend on the law of the signal through $\tau$. The quadratic weights depend on the cost alone.
 
 For the benchmark question the conclusion of the quadratic model survives a proportional cost. Lower costs move the weight to the first lead, and no cost puts all of it there. A trader whose cost is several times the expected price change of an interval does use later leads, and Table~\ref{tab:survival} says how much.

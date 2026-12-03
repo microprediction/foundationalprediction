@@ -7,6 +7,7 @@ programme, the weights and the perturbation check are in horizon_weights.py at
 the repository root; this script only chooses the cases and formats them.
 """
 import os
+import re
 import statistics
 import sys
 
@@ -40,6 +41,24 @@ def main():
         rows.append("%g & %.0f & %.0f & %.1f & %.1f & %.2f \\\\" % (
             ca, 100 * w[0], 100 * sum(w[:5]), 100 * beyond, mean_lead, net))
     out.append("\\newcommand{\\HNtablerows}{%\n" + "\n".join(rows) + "}")
+
+    # The trading settings of foundationalprediction.com/horizon-weights.html, read from the
+    # data file that page is built from (written by horizon_weights.write_data()).
+    import json
+    data = json.load(open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "horizon_weights_data.json")))
+    prow = []
+    for p in data["presets"]:
+        ca = p["c"] / p["alpha"] if p["alpha"] else 0.0
+        prow.append("%s & %g & %g & %.2f & %g & %.2f & %.0f & %.0f & %.1f \\\\" % (
+            re.sub(r",\s*[\d.]+ bp$", "", p["label"]).replace("&", "\\&"), p["c"], p["sigma"], p["ic"], p["hl"], ca,
+            100 * p["w1"], 100 * p["m5"], p["mean"]))
+    out.append("\\newcommand{\\HNpresetrows}{%\n" + "\n".join(prow) + "}")
+    out.append("\\newcommand{\\HNpresetsteps}{%s}" % format(data["steps"], ",").replace(",", "{,}"))
+    named = {"Futures": "Daily index futures", "Largecap": "Daily US large-cap",
+             "Equity": "Daily equity, 30", "Crypto": "Hourly crypto"}
+    for tag, prefix in named.items():
+        (p,) = [q for q in data["presets"] if q["label"].startswith(prefix)]
+        out.append("\\newcommand{\\HNp%s}{%.0f}" % (tag, 100 * p["w1"]))
 
     # The weights formula against a direct perturbation of the dynamic programme (no sampling).
     chk = hw.check_survival_identity(npg=241, nx=961, i0=(90, 120, 160), eps=0.02)
