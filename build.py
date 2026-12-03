@@ -1003,7 +1003,7 @@ _LOCAL_MODELS = {
                    links=[("Code", "https://github.com/openforecast-org/smooth"),
                           ("Book", "https://openforecast.org/adam/")],
                    arch="Gaussian predictive from the selected state-space model. MSARIMA is the headline arm, the "
-                        "strongest of the four on every panel.",
+                        "strongest of the four on the economic and hourly panels; on daily prices the four are level.",
                    arms=[("smooth-AutoMSARIMA", "multiple seasonal ARIMA, automatic orders"),
                          ("smooth-AutoADAM", "ADAM, automatic ETS form"),
                          ("smooth-AutoCES", "complex exponential smoothing"),

@@ -115,7 +115,7 @@
     <p class="lede">Svetunkov's smooth package: state-space models fitted by likelihood with automatic selection. ADAM covers ETS and ARIMA in one framework; CES is complex exponential smoothing.</p>
     <h2>How it was run</h2>
     <p>The Python port, refit at every step (model selection and estimation) on the trailing 750 observations, the window every classical arm uses, with season 12 on monthly and 24 on hourly series and none on daily or weekly. The analytic 90% interval is read as a Gaussian. TBATS is not run: in version 1.2.0 it floors its forecasts at zero (reported upstream as openforecast-org/smooth#447). On the weekly panel smooth cannot fit 262 mostly-zero series, so its weekly rows cover the rest.</p>
-    <p>Gaussian predictive from the selected state-space model. MSARIMA is the headline arm, the strongest of the four on every panel.</p>
+    <p>Gaussian predictive from the selected state-space model. MSARIMA is the headline arm, the strongest of the four on the economic and hourly panels; on daily prices the four are level.</p>
     <h2>Resources</h2><ul class="refs"><li><a href="https://github.com/openforecast-org/smooth">Code</a> &mdash; <span class="muted small">https://github.com/openforecast-org/smooth</span></li><li><a href="https://openforecast.org/adam/">Book</a> &mdash; <span class="muted small">https://openforecast.org/adam/</span></li></ul>
     <h2>Against laplace, one step ahead</h2>
     <p>On the <a href="https://foundationalprediction.com/#All/All/smooth-AutoMSARIMA">interactive leaderboard</a> you can make smooth the reference and see every other model paired against it, on any panel or subset of series; the tables below keep laplace as the reference.</p>

@@ -75,6 +75,8 @@ def export(bench, out_dir, roster_names, aliases=None):
                     break
         P = {k: v for k, v in P.items() if all(x in roster_names for x in k.split("|"))}
         models = [m for m in roster_names if any(m in k.split("|") for k in P)]
+        # the page reads coverage only for the models on its menu
+        C = {m: v for m, v in C.items() if m in models}
         try:
             sys.path.insert(0, bench)
             from learned_split import split_of
