@@ -508,6 +508,28 @@ def other_benchmarks():
                 "Other public benchmarks and leaderboards for forecasting and foundation models.")
 
 
+# Published interviews, newest first: (slug, name, affiliation, date, one-line summary).
+# Each slug has its page at docs/interviews/<slug>.html, written by hand from the
+# approved text. The "Interviews" nav item and interviews.html appear only once this
+# list is non-empty (in preparation: YHat Labs, December 2026).
+INTERVIEWS = []
+
+
+def interviews_page():
+    rows = "".join(
+        f'<tr><td><a href="./interviews/{slug}.html">{name}</a></td><td>{affil}</td><td>{date}</td>'
+        f'<td style="white-space:normal">{summary}</td></tr>'
+        for slug, name, affil, date, summary in INTERVIEWS)
+    body = f"""
+    <h1>Interviews</h1>
+    <p class="lede">Written interviews with the people who build forecasting models.</p>
+    <table class="lb"><thead><tr><th>with</th><th>from</th><th>date</th><th>about</th></tr></thead>
+    <tbody>{rows}</tbody></table>
+"""
+    return page("Foundational prediction: interviews", body,
+                "Written interviews with the people who build forecasting models.")
+
+
 def gift():
     body = """
     <h1>GIFT-Eval reconciliation</h1>
@@ -1331,6 +1353,9 @@ def main():
     global NAV
     i0 = NAV.index('<a href="./laplace.html">laplace</a>'); i1 = NAV.index('<a href="./laplacepp.html">granger</a>') + len('<a href="./laplacepp.html">granger</a>')
     NAV = NAV[:NAV.rfind("\n", 0, i0) + 1] + models_nav_block(specs) + NAV[i1:]
+    if INTERVIEWS:                      # the nav item appears with the first published interview
+        papers = '        <a href="./papers.html">Papers</a>'
+        NAV = NAV.replace(papers, '        <a href="./interviews.html">Interviews</a>\n' + papers)
     os.makedirs(OUT, exist_ok=True)
     shutil.copy(os.path.join(SKATERS, "docs", "academic.css"), os.path.join(OUT, "academic.css"))
     shutil.copy(os.path.join(SKATERS, "docs", "assets", "frontier3d.js"), os.path.join(OUT, "frontier3d.js"))
@@ -1361,6 +1386,8 @@ def main():
         open(os.path.join(OUT, f"model-{spec['slug']}.html"), "w").write(model_page(spec, prov, perf_by, mb, sizes(f3)))
     # gift.html (the GIFT-Eval reconciliation) is not built until the reconciliation exists
     open(os.path.join(OUT, "other-benchmarks.html"), "w").write(other_benchmarks())
+    if INTERVIEWS:
+        open(os.path.join(OUT, "interviews.html"), "w").write(interviews_page())
     open(os.path.join(OUT, "papers.html"), "w").write(papers_page(prov))
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     json.dump(prov, open(os.path.join(OUT, "provenance.json"), "w"), indent=1)
