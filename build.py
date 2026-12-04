@@ -469,10 +469,10 @@ OTHER_BENCHMARKS = [
      "https://huggingface.co/datasets/Datadog/BOOM",
      "Observability metrics from Datadog's platform, a domain that the public collections cover little."),
     ("OpenTS (TFB)", "decisionintelligence",
-     "https://decisionintelligence.github.io/OpenTS/leaderboards/#foundation_forecasting",
+     "https://decisionintelligence.github.io/OpenTS/leaderboards/#univariate_forecasting",
      "https://github.com/decisionintelligence/TFB",
      "Univariate and multivariate point forecasting across many datasets, with classical, deep and "
-     "foundation models under one pipeline. The link opens its foundation-model leaderboard."),
+     "foundation models under one pipeline. The link opens its univariate leaderboard."),
     ("ProbTS", "Microsoft", "https://arxiv.org/abs/2310.07446", "https://github.com/microsoft/ProbTS",
      "Point and probabilistic forecasting at short and long horizons, comparing task-specific models "
      "with foundation models. It has no public leaderboard; the link opens the paper with its results."),
