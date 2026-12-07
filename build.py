@@ -722,17 +722,36 @@ def interview_page(slug, name, affil, date):
         elif cur is not None:
             cur[1].append(block)
     items = "".join(
-        f'<h2>{i}. {html.escape(q)}</h2>' + "".join(f"<p>{html.escape(a)}</p>" for a in ans)
+        f'<section class="qa"><div class="q"><span class="qn">{i}</span><p>{html.escape(q)}</p></div>'
+        f'<div class="a">' + "".join(f"<p>{html.escape(a)}</p>" for a in ans) + "</div></section>"
         for i, (q, ans) in enumerate(qs, 1))
     body = f"""
-    <h1>Interview: {name}</h1>
-    <p class="lede">A written interview with {name}, {affil}. {date}.</p>
-    <p class="small muted">Questions by foundationalprediction.com, answers by {name}, published as received.
-      <a href="./interviews.html">All interviews</a>.</p>
+    <article class="interview">
+    <p class="kicker">Interview &middot; {date}</p>
+    <h1>{name}</h1>
+    <p class="lede">{affil}</p>
+    <p class="intro">Ten questions in writing from foundationalprediction.com, answered by {name} and published as
+      received. <a href="./interviews.html">All interviews</a></p>
     {items}
+    </article>
+"""
+    css = """
+    .interview { max-width: 720px; margin: 0 auto; }
+    .interview .kicker { text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: var(--muted); margin: 0 0 .3em; }
+    .interview h1 { margin: 0 0 .2em; }
+    .interview .lede { margin-top: 0; }
+    .interview .intro { color: var(--muted); font-size: .95rem; border-bottom: 1px solid var(--border); padding-bottom: 1.4em; margin-bottom: 2em; }
+    .qa { margin: 0 0 2.4em; }
+    .qa .q { display: flex; gap: 14px; align-items: flex-start; background: var(--panel); border-left: 3px solid var(--accent);
+             border-radius: 0 6px 6px 0; padding: 14px 18px; margin-bottom: 1em; }
+    .qa .q p { margin: 0; font-weight: 600; line-height: 1.55; }
+    .qa .qn { flex: none; font-weight: 700; color: var(--accent); font-size: 1.05rem; line-height: 1.5; min-width: 1.2em; }
+    .qa .a { padding-left: 21px; }
+    .qa .a p { line-height: 1.7; margin: 0 0 .9em; }
+    @media (max-width: 600px) { .qa .q { padding: 12px 14px; } .qa .a { padding-left: 0; } }
 """
     return page(f"Foundational prediction: interview with {name}", body,
-                f"A written interview with {name} on forecasting with foundation models.")
+                f"A written interview with {name} on forecasting with foundation models.", extra_css=css)
 
 
 def interviews_page():
