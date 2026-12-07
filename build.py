@@ -1406,6 +1406,18 @@ NOT_EVALUATED = [
     dict(name="Time-MoE", vendor="", issue=None, checked="2026-11-19",
          link="https://github.com/Time-MoE/Time-MoE",
          reason="Point forecasts only. The leaderboard scores predictive distributions by log score."),
+    dict(name="Mantis 2", vendor="", issue=9, checked="2026-12-07",
+         link="https://arxiv.org/abs/2611.16935",
+         reason="Built for infectious-disease series. The panels here are economic and price series, so a score would need a disease panel."),
+    dict(name="Fit2Mix", vendor="ICT, Chinese Academy of Sciences", issue=47, checked="2026-12-07",
+         link="https://arxiv.org/abs/2612.04974",
+         reason="Point forecasts only. The leaderboard scores predictive distributions by log score."),
+    dict(name="GRAIN", vendor="", issue=52, checked="2026-12-07",
+         link="https://arxiv.org/abs/2612.05032",
+         reason="A yearly-series specialist. The panels have no yearly frequency."),
+    dict(name="PatternForge 22K", vendor="", issue=53, checked="2026-12-07",
+         link="https://huggingface.co/vinitnp/patternforge-22k-shared-continuation",
+         reason="A checkpoint is public but carries no licence, so there is no permission to use it."),
 ]
 
 
