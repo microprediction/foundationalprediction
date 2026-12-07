@@ -97,12 +97,12 @@ EXPLORER_JS = r"""
 (function () {
   var LIC = window.FP_LIC || {}, NAMES = window.FP_NAMES || {}, KIND = window.FP_KIND || {}, STRATA = window.FP_STRATA || [];
   var state = { kind: null, freq: null, ref: 'laplace', tags: {}, data: null, sort: { col: 'net', dir: -1 }, heldOnly: false,
-                hz: '', dens: false };
+                hz: '', dens: false, wraps: false };
   var cache = {};
-  var HZ = window.FP_HORIZONS || [], DENS = window.FP_DENSITY || {};
+  var HZ = window.FP_HORIZONS || [], DENS = window.FP_DENSITY || {}, WRAP = window.FP_WRAPPERS || {};
   function hzNote() { var h = HZ.filter(function (x) { return x.key === state.hz; })[0];
     document.getElementById('ex-hnote').innerHTML = h ? h.note : ''; }
-  function shown(m) { return !state.dens || DENS[m]; }
+  function shown(m) { return (!state.dens || DENS[m]) && (state.wraps || !WRAP[m] || m === state.ref); }
   function name(m) { return NAMES[m] || m; }
   var PAGES = window.FP_PAGES || {};
   function linked(m) { return PAGES[m] ? '<a href="' + PAGES[m] + '">' + name(m) + '</a>' : name(m); }
@@ -306,6 +306,8 @@ EXPLORER_JS = r"""
   hzSel.addEventListener('change', function (e) { state.hz = e.target.value; go(); });
   document.getElementById('ex-dens').addEventListener('change', function (e) {
     state.dens = e.target.checked; if (state.data) { chips(state.data); render(); } });
+  document.getElementById('ex-wrap').addEventListener('change', function (e) {
+    state.wraps = e.target.checked; if (state.data) { chips(state.data); render(); } });
   document.getElementById('ex-clear').addEventListener('click', function () { state.tags = {}; if (state.data) { chips(state.data); render(); } });
   Array.prototype.forEach.call(document.querySelectorAll('#ex-table th[data-col]'), function (th) {
     th.addEventListener('click', function () {

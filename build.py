@@ -850,7 +850,9 @@ def leaderboard(prov, written, pages=None, horizons=None):
         <input type="checkbox" id="ex-held"> held-out series only</label></div>
       <span class="lab">Horizon</span><div><select id="ex-hz" title="Score the next data point alone, or every lead from 1 to 12 weighted for a trading set-up (weights from the horizon weights page)"></select>
         <label class="small muted" style="margin-left:14px" title="Keep only models that state a probability density and are scored by it: no reconstruction from quantiles or draws">
-        <input type="checkbox" id="ex-dens"> densities only</label></div>
+        <input type="checkbox" id="ex-dens"> densities only</label>
+        <label class="small muted" style="margin-left:14px" title="Show the time-series conformal wrappers on AutoARIMA and laplace (rolling split, NexCP, ACI, conformal PID)">
+        <input type="checkbox" id="ex-wrap"> include conformal wrappers</label></div>
     </div>
     <p id="ex-hnote" class="small muted"></p>
     <details><summary class="small muted">Series types <button class="linkbtn" id="ex-clear">clear</button></summary>
@@ -883,7 +885,7 @@ def leaderboard(prov, written, pages=None, horizons=None):
       under its non-commercial licence. Method: <a href="methodology.html">methodology and focus</a>.
       Models we track but cannot run here are listed, with reasons, under <a href="not-evaluated.html">not evaluated</a>.</p>
     <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
-    <script>window.FP_NAMES = {json.dumps(names)}; window.FP_KIND = {json.dumps(kinds)}; window.FP_STRATA = {json.dumps(strata)}; window.FP_LIC = {json.dumps(FP_LICENSES)}; window.FP_PAGES = {json.dumps(pages or {})}; window.FP_HORIZONS = {json.dumps(horizons or [])}; window.FP_DENSITY = {json.dumps({m: 1 for m in DENSITY_MODELS})};</script>
+    <script>window.FP_NAMES = {json.dumps(names)}; window.FP_KIND = {json.dumps(kinds)}; window.FP_STRATA = {json.dumps(strata)}; window.FP_LIC = {json.dumps(FP_LICENSES)}; window.FP_PAGES = {json.dumps(pages or {})}; window.FP_HORIZONS = {json.dumps(horizons or [])}; window.FP_DENSITY = {json.dumps({m: 1 for m in DENSITY_MODELS})}; window.FP_WRAPPERS = {json.dumps({m: 1 for m in FP_MODELS if "+" in m})};</script>
     <script>{explorer.EXPLORER_JS}</script>
 """
     return page("Foundational prediction: the next data point", body,
