@@ -191,7 +191,7 @@ NAV = """  <header class="site-header">
           <span class="drop">
             <a href="./index.html">Leaderboard</a>
             <a href="./horizon-weights.html">Horizon weights</a>
-            <a href="./methodology.html">Methodology</a>
+            <a href="./methodology.html">Methodology and Focus</a>
           </span>
         </span>
         <span class="menu" tabindex="0"><span class="menu-label">Performance &#9662;</span>
@@ -336,7 +336,7 @@ def index(vs, cov, warm, mb, prov, perf_meta):
 
 def methodology(prov):
     body = """
-    <h1>Methodology</h1>
+    <h1>Methodology and Focus</h1>
     <p class="lede">How the accuracy tables are scored. How laplace and granger (the trained laplace) are built, and the
       transforms and ensembles underneath them, is in the
       <a href="https://skaters.microprediction.org/guide.html">skaters guide</a>.</p>
@@ -347,11 +347,14 @@ def methodology(prov):
     <p>laplace was built as a fully autonomous baseline for measuring the progress of foundational
       prediction. The usual classical benchmarks can be soft on accuracy and speed together, the corner
       that often matters in financial applications. laplace needs no tuning, no training and no human
-      choices per series, so any model that beats it has beaten a strong default rather than a weak one.</p>
+      choices per series, so any model that beats it has beaten a strong default rather than a weak one.
+      The <a href="frontier.html">accuracy and performance plots</a> place every model on both axes at once.</p>
     <p>Economic time series seldom orbit or carry strong waveforms. A series that repeats a daily load
       curve rewards a model that recognises the loop; an interest rate or a price can wander across much
       of its range, and a good share of that range has a fair chance of being visited. The emphasis here
-      is on models that cope with that case.</p>
+      is on models that cope with that case. For strongly seasonal or waveform data (energy load,
+      traffic, sensor and web series), long horizons, or multivariate problems, the
+      <a href="other-benchmarks.html">other benchmarks</a> may be a better guide.</p>
     <h2>The question</h2>
     <p>Which model should forecast the next observation of a stream? That question needs the one-step
       metric isolated. Suites that pool steps 1 to H into one score cannot answer it, and a model that is
@@ -476,7 +479,7 @@ def methodology(prov):
         lic.append(f"{noncomm} are licensed for non-commercial use, research or evaluation only.")
     lic.append("The other models, laplace, granger and the classical models included, are open.")
     body = body.replace("%LICENCES%", " ".join(lic))
-    return page("Foundational prediction: methodology", body,
+    return page("Foundational prediction: methodology and focus", body,
                 "How the tables are computed: one-step and horizon-weighted densities, paired Diebold-Mariano tests, online baselines, a family split for trained models.")
 
 
@@ -852,7 +855,7 @@ def leaderboard(prov, written, pages=None, horizons=None):
       <span><span class="lic restricted">restricted</span> free below a revenue threshold</span>
       <span><span class="lic noncommercial">non-commercial</span> research and evaluation only</span></div>
     <p class="foot">TimeH2O: h2oai/timeh2o-v1 at Hugging Face revision c556990 (weights unchanged since 60b68fa, 2026-10-22), evaluated 2026-11-03 to 2026-11-04
-      under its non-commercial licence. Method: <a href="methodology.html">methodology</a>.
+      under its non-commercial licence. Method: <a href="methodology.html">methodology and focus</a>.
       Models we track but cannot run here are listed, with reasons, under <a href="not-evaluated.html">not evaluated</a>.</p>
     <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
     <script>window.FP_NAMES = {json.dumps(names)}; window.FP_KIND = {json.dumps(kinds)}; window.FP_STRATA = {json.dumps(strata)}; window.FP_LIC = {json.dumps(FP_LICENSES)}; window.FP_PAGES = {json.dumps(pages or {})}; window.FP_HORIZONS = {json.dumps(horizons or [])}; window.FP_DENSITY = {json.dumps({m: 1 for m in DENSITY_MODELS})};</script>
