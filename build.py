@@ -190,6 +190,7 @@ NAV = """  <header class="site-header">
         <span class="menu" tabindex="0"><span class="menu-label">Accuracy &#9662;</span>
           <span class="drop">
             <a href="./index.html">Next data point (k = 1)</a>
+            <a href="./horizon-boards.html">Horizon-weighted boards</a>
             <a href="./horizon-weights.html">Horizon weights</a>
             <a href="./methodology.html">Methodology</a>
           </span>
@@ -512,16 +513,147 @@ def other_benchmarks():
                 "Other public benchmarks and leaderboards for forecasting and foundation models.")
 
 
+# Horizon-weighted boards: one per cost preset on the horizon weights page, scored by
+# summarize_canonical.py CANON_WEIGHTS over the lead 1-12 study (preds_leads12) into
+# canonical_summary_{vs_laplace,coverage}_hw_<key>.csv; _hw_k1 is lead 1 alone on the
+# same series. Each preset is shown on the panel of its trading interval.
+HW_BOARDS = [  # (summary key, preset label in horizon_weights_data.json, stratum)
+    ("futures", "Daily index futures, 1 bp", "daily:price"),
+    ("fx", "Weekly FX, 2 bp", "weekly:econ"),
+    ("alloc", "Monthly asset allocation, 10 bp", "monthly:econ"),
+    ("largecap", "Daily US large-cap equity, 5 bp", "daily:price"),
+    ("equity30", "Daily equity, 30 bp", "daily:price"),
+    ("crypto", "Hourly crypto (taker), 10 bp", "m4-hourly:econ"),
+]
+_HW_PANEL = {"daily:price": "daily price series", "weekly:econ": "weekly economic series",
+             "monthly:econ": "monthly economic series", "m4-hourly:econ": "M4 hourly series"}
+
+
+def horizon_boards_page(prov):
+    presets = {p["label"]: p for p in json.load(open(os.path.join(HERE, "horizon_weights_data.json")))["presets"]}
+
+    def table(key):
+        rows = {}
+        p = os.path.join(BENCH, f"canonical_summary_vs_laplace_hw_{key}.csv")
+        if os.path.exists(p):
+            for r in csv.DictReader(open(p)):
+                rows[(r["study"], r["model"])] = r
+        cv = {}
+        p = os.path.join(BENCH, f"canonical_summary_coverage_hw_{key}.csv")
+        if os.path.exists(p):
+            for r in csv.DictReader(open(p)):
+                cv[(r["study"], r["method"])] = float(r["cov_central90"])
+        return rows, cv
+
+    k1, _ = table("k1")
+    sections = []
+    for key, label, st in HW_BOARDS:
+        rows, cv = table(key)
+        pre = presets.get(label)
+        if pre is None or not rows:
+            continue
+        w = pre["w"]
+        beyond = max(0.0, 1.0 - sum(w[:12]))
+        ms = sorted(((m, r) for (s, m), r in rows.items() if s == st and m in FP_MODELS),
+                    key=lambda x: -float(x[1]["med_dLL"]))
+        trs = []
+        for m, r in ms:
+            wi, d, l = int(r["win"]), int(r["draw"]), int(r["loss"])
+            r1 = k1.get((st, m))
+            c = cv.get((st, m))
+            dash = '<td class="num">&ndash;</td>'
+            k1cell = f'<td class="num">{float(r1["med_dLL"]):+.3f}</td>' if r1 else dash
+            crps = f'<td class="num">{float(r["med_crps_ratio"]):.3f}</td>' if r["med_crps_ratio"] else dash
+            covc = f'<td class="num">{c:.3f}</td>' if c is not None else dash
+            trs.append(f'<tr><td><span class="dot {FP_MODELS[m][1]}"></span>{FP_MODELS[m][0]}</td>'
+                       f'<td class="num">{int(r["n_series"]):,}</td><td>{_bar(wi, d, l)}</td>'
+                       f'<td class="num">{float(r["med_dLL"]):+.3f}</td>{k1cell}{crps}{covc}</tr>')
+        lc = cv.get((st, "laplace"))
+        trs.append(f'<tr><td><span class="dot ours"></span>laplace (reference)</td><td></td><td></td>'
+                   f'<td class="num">0</td><td class="num">0</td><td class="num">1</td>'
+                   f'<td class="num">{lc:.3f}</td></tr>' if lc is not None else "")
+        note = (f' Leads past 12 carry {fmt_pct(beyond)} of this set-up\'s weight. They are not scored, and the'
+                f' first twelve are renormalised, so early leads are overweighted here.') if beyond >= 0.01 else ""
+        n = int(ms[0][1]["n_series"]) if ms else 0
+        sections.append(f"""
+    <h2>{label}</h2>
+    <p class="small">Scored on {n} {_HW_PANEL[st]}. Lead 1 carries {fmt_pct(w[0] / max(sum(w[:12]), 1e-12))} of the
+      weight over leads 1 to 12.{note}</p>
+    <div style="overflow-x:auto"><table class="lb">
+      <thead><tr><th>model</th><th class="num">series</th><th>win / loss</th>
+      <th class="num" title="Median per-series gap in the horizon-weighted log score, nats; positive beats laplace">&Delta;LL weighted</th>
+      <th class="num" title="The same gap at lead 1 alone, on the same series">&Delta;LL k = 1</th>
+      <th class="num" title="Median per-series ratio of horizon-weighted CRPS to laplace's">CRPS</th>
+      <th class="num" title="Central 90% interval coverage, weighted over leads">cov<sub>90</sub></th></tr></thead>
+      <tbody>{"".join(trs)}</tbody></table></div>""")
+    body = f"""
+    <h1>Horizon-weighted boards</h1>
+    <p class="lede">One board per trading set-up: each forecast lead weighted by how much it matters
+      to that trader.</p>
+    <p>The weights are the ones on the <a href="horizon-weights.html">horizon weights</a> page. For every
+      origin each model forecasts leads 1 to 12. Each target's log score is the weighted sum of its
+      lead-1 to lead-12 log scores, and every model is paired with laplace on that weighted score, series
+      by series. Win and loss come from a per-series Diebold&ndash;Mariano test on it. CRPS and coverage are
+      weighted the same way.</p>
+    <p>The foundation models make one 12-step request per origin and every lead is read from it. laplace
+      is run separately for each lead, as <code>laplace(j)</code>. The classical arms are refit each step.
+      The sample is the first 200 series of each panel, so these boards are smaller than the
+      <a href="index.html">next-data-point board</a>. The k = 1 column scores lead 1 alone on the same
+      series, for comparison.</p>
+    {"".join(sections)}
+    <div class="legend"><span><span class="dot foundation"></span>foundation model</span>
+      <span><span class="dot classical"></span>classical, refit every step</span>
+      <span><span class="dot ours"></span>laplace</span></div>
+    <p class="foot">Adjacent leads overlap, so the weighted score differential is autocorrelated beyond
+      the few lags the Diebold&ndash;Mariano variance allows for. Read win and loss counts on
+      long-horizon set-ups as approximate. GARCH-t has no multi-step forecast yet and is absent.
+      AutoARIMA reached 75 hourly series within its time limit.</p>
+    <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
+"""
+    return page("Foundational prediction: horizon-weighted boards", body,
+                "Leaderboards scored on forecast leads 1 to 12, weighted for six trading set-ups.")
+
+
 # Published interviews, newest first: (slug, name, affiliation, date, one-line summary).
-# Each slug has its page at docs/interviews/<slug>.html, written by hand from the
-# approved text. The "Interviews" nav item and interviews.html appear only once this
-# list is non-empty (in preparation: YHat Labs, December 2026).
-INTERVIEWS = []
+# The approved text is interviews/<slug>.md, verbatim: each "## " line is a question and
+# the paragraphs under it the answer. It is rendered to docs/interview-<slug>.html. The
+# "Interviews" nav item and interviews.html appear only once this list is non-empty.
+INTERVIEWS = [
+    ("yhatlabs", "YHat Labs", 'makers of <a href="./model-chakrats.html">ChakraTS-OS</a>', "December 2026",
+     "Orbits and nearest neighbours, invariance under differencing and units, whose prior is inside a "
+     "pretrained model, and the dumbest trick that paid."),
+]
+
+
+def interview_page(slug, name, affil, date):
+    import html
+    qs, cur = [], None
+    for block in open(os.path.join(HERE, "interviews", f"{slug}.md")).read().split("\n\n"):
+        block = block.strip()
+        if not block:
+            continue
+        if block.startswith("## "):
+            cur = [block[3:].strip(), []]
+            qs.append(cur)
+        elif cur is not None:
+            cur[1].append(block)
+    items = "".join(
+        f'<h2>{i}. {html.escape(q)}</h2>' + "".join(f"<p>{html.escape(a)}</p>" for a in ans)
+        for i, (q, ans) in enumerate(qs, 1))
+    body = f"""
+    <h1>Interview: {name}</h1>
+    <p class="lede">A written interview with {name}, {affil}. {date}.</p>
+    <p class="small muted">Questions by foundationalprediction.com, answers by {name}, published as received.
+      <a href="./interviews.html">All interviews</a>.</p>
+    {items}
+"""
+    return page(f"Foundational prediction: interview with {name}", body,
+                f"A written interview with {name} on forecasting with foundation models.")
 
 
 def interviews_page():
     rows = "".join(
-        f'<tr><td><a href="./interviews/{slug}.html">{name}</a></td><td>{affil}</td><td>{date}</td>'
+        f'<tr><td><a href="./interview-{slug}.html">{name}</a></td><td>{affil}</td><td>{date}</td>'
         f'<td style="white-space:normal">{summary}</td></tr>'
         for slug, name, affil, date, summary in INTERVIEWS)
     body = f"""
@@ -1394,8 +1526,11 @@ def main():
         open(os.path.join(OUT, f"model-{spec['slug']}.html"), "w").write(model_page(spec, prov, perf_by, mb, sizes(f3)))
     # gift.html (the GIFT-Eval reconciliation) is not built until the reconciliation exists
     open(os.path.join(OUT, "other-benchmarks.html"), "w").write(other_benchmarks())
+    open(os.path.join(OUT, "horizon-boards.html"), "w").write(horizon_boards_page(prov))
     if INTERVIEWS:
         open(os.path.join(OUT, "interviews.html"), "w").write(interviews_page())
+        for slug, name, affil, date, _ in INTERVIEWS:
+            open(os.path.join(OUT, f"interview-{slug}.html"), "w").write(interview_page(slug, name, affil, date))
     open(os.path.join(OUT, "papers.html"), "w").write(papers_page(prov))
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     json.dump(prov, open(os.path.join(OUT, "provenance.json"), "w"), indent=1)
