@@ -340,6 +340,18 @@ def methodology(prov):
     <p class="lede">How the accuracy tables are scored. How laplace and granger (the trained laplace) are built, and the
       transforms and ensembles underneath them, is in the
       <a href="https://skaters.microprediction.org/guide.html">skaters guide</a>.</p>
+    <h2>Purpose</h2>
+    <p>The site compares foundation models with classical models on predictions in an economic
+      setting, where the horizon of interest is usually short. Foundation models are one option among
+      several here, and every table puts them beside classical methods on the same series.</p>
+    <p>laplace was built as a fully autonomous baseline for measuring the progress of foundational
+      prediction. The usual classical benchmarks can be soft on accuracy and speed together, the corner
+      that often matters in financial applications. laplace needs no tuning, no training and no human
+      choices per series, so any model that beats it has beaten a strong default rather than a weak one.</p>
+    <p>Economic time series seldom orbit or carry strong waveforms. A series that repeats a daily load
+      curve rewards a model that recognises the loop; an interest rate or a price can wander across much
+      of its range, and a good share of that range has a fair chance of being visited. The emphasis here
+      is on models that cope with that case.</p>
     <h2>The question</h2>
     <p>Which model should forecast the next observation of a stream? That question needs the one-step
       metric isolated. Suites that pool steps 1 to H into one score cannot answer it, and a model that is
