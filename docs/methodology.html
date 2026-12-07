@@ -64,6 +64,7 @@
             <a href="./model-chakrats.html">ChakraTS-OS</a>
             <a href="./model-chronos.html">Chronos</a>
             <a href="./model-chronos2.html">Chronos-2</a>
+            <a href="./model-chronos3.html">Chronos-3</a>
             <a href="./model-ciproto.html">ci-proto</a>
             <a href="./model-citras.html">CITRAS-FM</a>
             <a href="./model-hirondel.html">Hirondel-7M</a>
@@ -184,6 +185,10 @@
       <li><b>Chronos-2</b>: pretraining includes all 414 M4 hourly series, the whole hourly panel here,
         and other M4 frequencies; no FRED dataset is named
         (<a href="https://arxiv.org/abs/2510.15821">report</a>, Table 6).</li>
+      <li><b>Chronos-3</b>: training data lists the M4 competition series and datasets drawn from GIFT-Eval's pretraining
+        set, with a cutoff of 2025-01-15; no FRED dataset is named. Its decontamination removed
+        fev-bench, TIME and GIFT-Eval test series, not these panels, so its hourly row may measure
+        recall (<a href="https://huggingface.co/amazon/chronos-3-base/blob/main/TRAINING_DATA.md">training data</a>).</li>
       <li><b>Moirai 2.0</b>: pretraining includes GIFT-Eval's pretraining set, which contains
         <code>fred_md</code> (107 FRED-MD monthly series), and GIFT-Eval's training split, which covers
         every M4 frequency (<a href="https://arxiv.org/abs/2511.11698">paper</a>).</li>

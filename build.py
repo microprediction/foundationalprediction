@@ -401,6 +401,10 @@ def methodology(prov):
       <li><b>Chronos-2</b>: pretraining includes all 414 M4 hourly series, the whole hourly panel here,
         and other M4 frequencies; no FRED dataset is named
         (<a href="https://arxiv.org/abs/2510.15821">report</a>, Table 6).</li>
+      <li><b>Chronos-3</b>: training data lists the M4 competition series and datasets drawn from GIFT-Eval's pretraining
+        set, with a cutoff of 2025-01-15; no FRED dataset is named. Its decontamination removed
+        fev-bench, TIME and GIFT-Eval test series, not these panels, so its hourly row may measure
+        recall (<a href="https://huggingface.co/amazon/chronos-3-base/blob/main/TRAINING_DATA.md">training data</a>).</li>
       <li><b>Moirai 2.0</b>: pretraining includes GIFT-Eval's pretraining set, which contains
         <code>fred_md</code> (107 FRED-MD monthly series), and GIFT-Eval's training split, which covers
         every M4 frequency (<a href="https://arxiv.org/abs/2511.11698">paper</a>).</li>
@@ -576,6 +580,8 @@ FP_MODELS = {
     # December 2026 (skaters PR #418, from yhatlabs): native 21 levels. The licence asks
     # that a leaderboard entry name the model "ChakraTS-OS" and cite its model card.
     "ChakraTS-OS-10M(q21)": ("ChakraTS-OS 10M", "foundation"),
+    # December 2026 (skaters #430): Amazon's Chronos-3, the 473M base size on its 103 native levels
+    "Chronos-3-base(q103)": ("Chronos-3 base", "foundation"),
 }
 # store arm -> (short label, class, link, tooltip). class: open, restricted (free below a
 # revenue threshold), noncommercial
@@ -633,6 +639,7 @@ FP_LICENSES = {
                             "OpenMDW-1.1 (Open Model, Data and Weights): commercial use allowed"),
     "ChakraTS-OS-10M(q21)": ("Non-commercial", "noncommercial", "https://huggingface.co/yhatlabs/ChakraTS-OS-10M",
                              "Chakra Non-Commercial Model License 1.0: research, evaluation and benchmarking only"),
+    "Chronos-3-base(q103)": _APACHE[:2] + ("https://huggingface.co/amazon/chronos-3-base",) + _APACHE[3:],
 }
 # laplace++ runs in priority order: the most-trained run scored on a stratum is shown
 # monthly: the run with the most training data scored so far; weekly: e3 (a third
@@ -653,7 +660,7 @@ EXPLORER_MODELS = [
     "TimeH2O-v1(wide)", "Chronos-2", "Toto2-2.5B(wide)", "Simons-297M(wide)", "iAmTime-base",
     "ci-proto(wide)", "Hirondel-7M(wide)",
     "PatchTST-FM-r2(q99)", "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL(q99)", "Kumo-large-reg(q99)",
-    "ChakraTS-OS-10M(q21)",
+    "ChakraTS-OS-10M(q21)", "Chronos-3-base(q103)",
     "CSP", "CSP&lap",
     "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t", "smooth-AutoMSARIMA",
 ]
@@ -1133,7 +1140,7 @@ def model_specs():
             continue
         out.append(dict(slug=slug, name=m["name"], kind="foundation", vendor=m.get("vendor", ""), version=m.get("version", ""),
                         license=m.get("license", ""), blurb=m.get("blurb", ""), note=m.get("note", ""), links=m.get("links", []),
-                        arch=m.get("arch", ""), arms=arms))
+                        arch=m.get("arch", ""), arms=arms, **({"perf_names": m["perf_names"]} if "perf_names" in m else {})))
     out.sort(key=lambda d: d["name"].lower())
     for slug in ("csp", "autoarima", "autoets", "autotheta", "garcht", "smooth"):
         m = dict(_LOCAL_MODELS[slug]); m["slug"] = slug
@@ -1204,11 +1211,12 @@ def model_page(spec, prov, perf, mb, by_slug=None):
     # cost and size, best-effort name match against the perf and footprint records
     key = _norm(spec["name"])
     names = spec.get("perf_names")
-    match = (lambda m: m in names) if names else (lambda m: _norm(m).startswith(key[:6]) or key.startswith(_norm(m)[:6]))
+    # perf_names, when given (even empty: not yet measured), replaces the prefix guess
+    match = (lambda m: m in names) if names is not None else (lambda m: _norm(m).startswith(key[:6]) or key.startswith(_norm(m)[:6]))
     warm = [(m, ms) for (m, reg), ms in perf.items() if reg == "warm" and match(m)]
     size = [(q["name"], q["mb"]) for q in (by_slug or []) if q["slug"] == spec["slug"]][::-1]
     if not size:
-        size = [(m, v) for m, v in mb.items() if _norm(m).startswith(key[:6]) or key.startswith(_norm(m)[:6])]
+        size = [(m, v) for m, v in mb.items() if match(m)]
     cost = ""
     if warm or size:
         cost = "<h2>Cost and size</h2><ul>"
