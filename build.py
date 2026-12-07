@@ -901,7 +901,7 @@ def frontier_page(prov):
              if under else "")
     body = f"""
     <h1>Performance</h1>
-    <p class="lede">One point per model. Drag to rotate; the buttons above the plot zoom the vertical axis, and the toolbar resets the view. <a href="https://lnkd.in/p/ebYmNbPA">Discuss</a>.</p>
+    <p class="lede">One point per model. Drag to rotate and scroll to zoom. The buttons above the plot narrow the vertical axis while keeping the axes in view; the toolbar resets the view. <a href="https://lnkd.in/p/ebYmNbPA">Discuss</a>.</p>
     <p><b>Height</b> is accuracy: the median per-series gap in one-step log score against laplace, in nats.
       It pools the FRED economic panels at daily, weekly and monthly frequency, {n:,} series, each model
       paired with laplace on the same series. Daily prices and the M4 hourly series are not included.
