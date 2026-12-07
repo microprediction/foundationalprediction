@@ -337,9 +337,9 @@ def index(vs, cov, warm, mb, prov, perf_meta):
 def methodology(prov):
     body = """
     <h1>Methodology and Focus</h1>
-    <p class="lede">How the accuracy tables are scored. How laplace and granger (the trained laplace) are built, and the
-      transforms and ensembles underneath them, is in the
-      <a href="https://skaters.microprediction.org/guide.html">skaters guide</a>.</p>
+    <p class="lede">This page sets out what the site measures and how the tables are scored. The
+      <a href="https://skaters.microprediction.org/guide.html">skaters guide</a> documents how laplace and
+      granger are built.</p>
     <h2>Purpose</h2>
     <p>The site compares foundation models with classical models on predictions in an economic
       setting, where the horizon of interest is usually short. Foundation models are one option among
@@ -347,12 +347,11 @@ def methodology(prov):
     <p>laplace was built as a fully autonomous baseline for measuring the progress of foundational
       prediction. The usual classical benchmarks can be soft on accuracy and speed together, the corner
       that often matters in financial applications. laplace needs no tuning, no training and no human
-      choices per series, so any model that beats it has beaten a strong default rather than a weak one.
+      choices per series, so a model that beats it has beaten a strong default.
       The <a href="frontier.html">accuracy and performance plots</a> place every model on both axes at once.</p>
-    <p>Economic time series seldom orbit or carry strong waveforms. A series that repeats a daily load
-      curve rewards a model that recognises the loop; an interest rate or a price can wander across much
-      of its range, and a good share of that range has a fair chance of being visited. The emphasis here
-      is on models that cope with that case. For strongly seasonal or waveform data (energy load,
+    <p>Economic time series seldom orbit or carry strong waveforms. An interest rate or a price can
+      wander across much of its range, and a good share of that range has a fair chance of being
+      visited. The emphasis here is on models that cope with that case. For strongly seasonal or waveform data (energy load,
       traffic, sensor and web series), long horizons, or multivariate problems, the
       <a href="other-benchmarks.html">other benchmarks</a> may be a better guide.</p>
     <h2>The question</h2>
@@ -391,8 +390,9 @@ def methodology(prov):
       target, each lead's log score is weighted by how much that lead matters to the chosen trading
       set-up (the presets on the <a href="horizon-weights.html">horizon weights</a> page), and the
       weighted score is paired with laplace's series by series, as above. CRPS and coverage are weighted
-      the same way. The foundation models make one 12-step request per origin and every lead is read from
-      it; laplace is run separately for each lead. These views use the first 200 series of each panel.
+      the same way.</p>
+    <p>The foundation models make one 12-step request per origin, and every lead is read from it.
+      laplace is run separately for each lead. These views use the first 200 series of each panel.
       For set-ups that put material weight past lead 12 (daily equity at 30 bp, hourly crypto), the first
       twelve leads are renormalised, so early leads are overweighted. Adjacent leads overlap, which
       makes the per-series test's win and loss counts approximate there.</p>
@@ -401,14 +401,13 @@ def methodology(prov):
       zero), and a log score on them measures how sharply a model spikes at zero. The rule uses only
       the realised values, so it is the same for every model.</p>
     <h2>Pairing and the test</h2>
-    <p>Every pair of models is compared per series on identical series and windows. The leaderboards
-      pair each model against laplace, the training-free online reference; the explorer lets you pick
-      any model in its menu as the reference, granger, a foundation model, the conformal baseline or a
-      classical one, because the per-series test is precomputed for every pair. Per series the mean
-      log-score differential is tested by Diebold&ndash;Mariano with a Newey&ndash;West standard
-      error; a win or a loss is a difference beyond 1.96 standard errors, the rest are draws. A draw
-      says the window cannot separate the two, not that they are equal, so the median gap is the
-      better measure of size.</p>
+    <p>Every pair of models is compared on identical series and windows. The default reference is
+      laplace, the training-free online model. The Reference menu offers any model on the board, since
+      the per-series test is precomputed for every pair.</p>
+    <p>Per series, the mean log-score differential is tested by Diebold&ndash;Mariano with a
+      Newey&ndash;West standard error. A win or a loss is a difference beyond 1.96 standard errors, and
+      the rest are draws. A draw means the window cannot separate the two models, so the median gap is
+      the better measure of size.</p>
     <h2>Baselines that keep learning</h2>
     <p>The classical baselines in published suites are fit once at the window origin and never updated.
       Here every baseline is online: it sees every observation before it forecasts the next. The gap
