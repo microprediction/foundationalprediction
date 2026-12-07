@@ -894,10 +894,20 @@ def leaderboard(prov, written, pages=None, horizons=None):
 
 
 def frontier_page(prov):
+    f3 = json.load(open(os.path.join(BENCH, "frontier3d.json")))
+    n = max((p.get("n_series") or 0) for p in f3["points"])
     body = f"""
     <h1>Performance</h1>
-    <p class="lede">One point per model. Drag to rotate. <a href="https://lnkd.in/p/ebYmNbPA">Discuss</a>.</p>
-    <div id="frontier3d" style="width:100%;min-height:560px;"></div>
+    <p class="lede">One point per model. Drag to rotate, scroll to zoom; the toolbar resets the camera. <a href="https://lnkd.in/p/ebYmNbPA">Discuss</a>.</p>
+    <p><b>Height</b> is accuracy: the median per-series gap in one-step log score against laplace, in nats.
+      It pools the FRED economic panels at daily, weekly and monthly frequency, {n:,} series, each model
+      paired with laplace on the same series. Daily prices and the M4 hourly series are not included.
+      granger has no daily run, so its point pools weekly and monthly only.</p>
+    <p><b>Across</b> is footprint: weight files for pretrained models, the installed package for the
+      others. <b>Depth</b> is the time to forecast after each new observation on one CPU, from the
+      <a href="speed.html">speed</a> page. The green planes mark laplace (zero) and granger; the yellow
+      plane marks the conformal baseline, CSP.</p>
+    <div id="frontier3d" style="width:min(1500px, 96vw);position:relative;left:50%;transform:translateX(-50%);min-height:640px;"></div>
     <p id="frontier3d-caption" class="muted small"></p>
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script src="./frontier3d.js"></script>
