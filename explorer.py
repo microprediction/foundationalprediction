@@ -85,8 +85,14 @@ def export(bench, out_dir, roster_names, aliases=None, suffix="", strata=None):
             held = [1 if split_of(sid) == "valid" else 0 for sid in series]
         except Exception:                                   # noqa: BLE001
             held = [1] * len(series)
+        # column-wise per pair (series index, a verdict string, gaps, ratios) and per model:
+        # about a third smaller than one small array per row; the page expands it on load
+        P = {k: {"i": [r[0] for r in rows], "v": "".join(r[1] for r in rows),
+                 "d": [r[2] for r in rows], "c": [r[3] for r in rows]} for k, rows in P.items()}
+        C = {m: {"i": [r[0] for r in rows], "h": [r[1] for r in rows], "n": [r[2] for r in rows]}
+             for m, rows in C.items()}
         data = {"stratum": st, "runs": shown_run, "held": held, "series": series, "tags": all_tags, "groups": TAG_GROUPS,
-                "series_tags": stags, "models": models, "pairs": P, "cov": C}
+                "series_tags": stags, "models": models, "pairs": P, "cov": C, "columnar": 1}
         with open(os.path.join(out_dir, "data", st.replace(":", "-") + suffix.replace("_", ".") + ".json"), "w") as fh:
             json.dump(data, fh, separators=(",", ":"))
         written.append(st)
@@ -102,6 +108,14 @@ EXPLORER_JS = r"""
   var HZ = window.FP_HORIZONS || [], DENS = window.FP_DENSITY || {}, WRAP = window.FP_WRAPPERS || {};
   function hzNote() { var h = HZ.filter(function (x) { return x.key === state.hz; })[0];
     document.getElementById('ex-hnote').innerHTML = h ? h.note : ''; }
+  function expand(d) {      // column-wise data files back to one row per series
+    if (!d.columnar) return d;
+    Object.keys(d.pairs).forEach(function (k) { var p = d.pairs[k];
+      d.pairs[k] = p.i.map(function (ix, j) { return [ix, p.v.charAt(j), p.d[j], p.c[j]]; }); });
+    Object.keys(d.cov).forEach(function (m) { var c = d.cov[m];
+      d.cov[m] = c.i.map(function (ix, j) { return [ix, c.h[j], c.n[j]]; }); });
+    return d;
+  }
   function shown(m) { return (!state.dens || DENS[m]) && (state.wraps || !WRAP[m] || m === state.ref); }
   function name(m) { return NAMES[m] || m; }
   var PAGES = window.FP_PAGES || {};
@@ -290,7 +304,7 @@ EXPLORER_JS = r"""
       var k = st + sfx;
       return cache[k] ? Promise.resolve(cache[k]) : fetch('./data/' + st.replace(':', '-') + sfx + '.json')
         .then(function (r) { if (!r.ok) throw new Error(st + ': HTTP ' + r.status); return r.json(); })
-        .then(function (d) { cache[k] = d; return d; });
+        .then(function (d) { cache[k] = expand(d); return cache[k]; });
     })).then(function (ds) {
       cache[want] = merge(ds); if (key() === want) apply(cache[want]);
     }).catch(function (e) {

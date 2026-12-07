@@ -728,6 +728,9 @@ FP_MODELS = {
     "laplace+aci": ("laplace + ACI", "conformal"),
     "laplace+pid": ("laplace + conformal PID", "conformal"),
     "vovk-hist": ("Vovk histogram predictive system", "conformal"),
+    # density-native foundation models (scored by their own output density)
+    "Lag-Llama(native)": ("Lag-Llama", "foundation"),
+    "Toto-Open-Base-1.0(native)": ("Toto 1.0", "foundation"),
 }
 _CONFORMAL_WRAPPER_LIC = {
     "AutoARIMA": ("Apache-2.0", "open", "https://github.com/Nixtla/statsforecast",
@@ -794,6 +797,8 @@ FP_LICENSES = {
     **{f"{b}+{w}": _CONFORMAL_WRAPPER_LIC[b] for b in ("AutoARIMA", "laplace") for w in ("roll", "nexcp", "aci", "pid")},
     "vovk-hist": ("MIT", "open", "https://github.com/microprediction/skaters/blob/main/LICENSE",
                   "MIT (skaters implementation of Vovk's histogram predictive system): commercial use allowed"),
+    "Lag-Llama(native)": _APACHE[:2] + ("https://huggingface.co/time-series-foundation-models/Lag-Llama",) + _APACHE[3:],
+    "Toto-Open-Base-1.0(native)": _APACHE[:2] + ("https://huggingface.co/Datadog/Toto-Open-Base-1.0",) + _APACHE[3:],
 }
 # laplace++ runs in priority order: the most-trained run scored on a stratum is shown
 # monthly: the run with the most training data scored so far; weekly: e3 (a third
@@ -815,6 +820,7 @@ EXPLORER_MODELS = [
     "ci-proto(wide)", "Hirondel-7M(wide)",
     "PatchTST-FM-r2(q99)", "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL(q99)", "Kumo-large-reg(q99)",
     "ChakraTS-OS-10M(q21)", "Chronos-3-base(q103)",
+    "Lag-Llama(native)", "Toto-Open-Base-1.0(native)",
     "CSP", "CSP&lap",
     "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
