@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Foundational prediction: methodology</title>
-  <meta name="description" content="How the tables are computed: one-step densities, paired Diebold-Mariano tests, online baselines, a family split for trained models." />
+  <meta name="description" content="How the tables are computed: one-step and horizon-weighted densities, paired Diebold-Mariano tests, online baselines, a family split for trained models." />
   <link rel="stylesheet" href="./academic.css" />
   <style>
     .wdl { display:inline-flex; height:13px; width:120px; border-radius:3px; overflow:hidden; border:1px solid #ddd; vertical-align:middle; }
@@ -43,9 +43,7 @@
       <nav>
         <span class="menu" tabindex="0"><span class="menu-label">Accuracy &#9662;</span>
           <span class="drop">
-            <a href="./index.html">Next data point (k = 1)</a>
-            <a href="./density-board.html">Density board</a>
-            <a href="./horizon-boards.html">Horizon-weighted boards</a>
+            <a href="./index.html">Leaderboard</a>
             <a href="./horizon-weights.html">Horizon weights</a>
             <a href="./methodology.html">Methodology</a>
           </span>
@@ -105,7 +103,12 @@
           </span>
         </span>
         <a href="./interviews.html">Interviews</a>
-        <a href="./papers.html">Papers</a>
+        <span class="menu" tabindex="0"><span class="menu-label">Papers &#9662;</span>
+          <span class="drop">
+            <a href="./papers.html">This site's papers</a>
+            <a href="./bibliography.html">Bibliography</a>
+          </span>
+        </span>
         <a href="https://github.com/microprediction/foundationalprediction">GitHub</a>
         <span class="menu" tabindex="0"><span class="menu-label">Other &#9662;</span>
           <span class="drop">
@@ -128,7 +131,8 @@
       strong at step one and ordinary after is indistinguishable there from one that is flat. Why the
       next step carries most of the weight for a trader, and how much later steps carry once trading
       costs money, is on the <a href="horizon-weights.html">horizon weights</a> page and in the
-      <a href="horizon-note.pdf">horizon note</a>.</p>
+      <a href="horizon-note.pdf">horizon note</a>. The leaderboard's default view is the next step
+      alone. Its Horizon menu weights leads 1 to 12 for a trading set-up instead (below).</p>
     <h2>The panels</h2>
     <p>Economic series from FRED at weekly, monthly and daily frequency, daily price series, and the
       414 M4 hourly series. The target is the one-step change of each series: its first difference, or
@@ -147,6 +151,21 @@
       when it emits nine deciles, because a tight reconstruction of nine deciles manufactures about half
       a nat of apparent deficit. Models that emit sample paths are not on the tables: their
       reconstructed densities carry sampling noise the quantile models do not.</p>
+    <p>Some models state a density outright, and need no reconstruction: laplace and granger, the
+      classical models (Gaussian, and GARCH-t's Student-t), and foundation models with a parametric
+      output head (Moirai 1.x and Moirai-MoE, Lag-Llama, Toto 1.0). These are scored by their own density
+      at the realised value; their quantiles and CRPS come from 300 draws of the same distribution. The
+      leaderboard's <i>densities only</i> box keeps just these models.</p>
+    <h2>Longer horizons</h2>
+    <p>The Horizon menu replaces the one-step score with a weighted score over leads 1 to 12. For each
+      target, each lead's log score is weighted by how much that lead matters to the chosen trading
+      set-up (the presets on the <a href="horizon-weights.html">horizon weights</a> page), and the
+      weighted score is paired with laplace's series by series, as above. CRPS and coverage are weighted
+      the same way. The foundation models make one 12-step request per origin and every lead is read from
+      it; laplace is run separately for each lead. These views use the first 200 series of each panel.
+      For set-ups that put material weight past lead 12 (daily equity at 30 bp, hourly crypto), the first
+      twelve leads are renormalised, so early leads are overweighted. Adjacent leads overlap, which
+      makes the per-series test's win and loss counts approximate there.</p>
     <p>A series is left out when its outcomes over the test window take fewer than three distinct
       values. Most such series never move in the window (425 of 3,013 weekly test windows are all
       zero), and a log score on them measures how sharply a model spikes at zero. The rule uses only

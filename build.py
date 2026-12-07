@@ -189,9 +189,7 @@ NAV = """  <header class="site-header">
       <nav>
         <span class="menu" tabindex="0"><span class="menu-label">Accuracy &#9662;</span>
           <span class="drop">
-            <a href="./index.html">Next data point (k = 1)</a>
-            <a href="./density-board.html">Density board</a>
-            <a href="./horizon-boards.html">Horizon-weighted boards</a>
+            <a href="./index.html">Leaderboard</a>
             <a href="./horizon-weights.html">Horizon weights</a>
             <a href="./methodology.html">Methodology</a>
           </span>
@@ -209,7 +207,12 @@ NAV = """  <header class="site-header">
             <a href="./laplacepp.html">granger</a>
           </span>
         </span>
-        <a href="./papers.html">Papers</a>
+        <span class="menu" tabindex="0"><span class="menu-label">Papers &#9662;</span>
+          <span class="drop">
+            <a href="./papers.html">This site's papers</a>
+            <a href="./bibliography.html">Bibliography</a>
+          </span>
+        </span>
         <a href="https://github.com/microprediction/foundationalprediction">GitHub</a>
         <span class="menu" tabindex="0"><span class="menu-label">Other &#9662;</span>
           <span class="drop">
@@ -343,7 +346,8 @@ def methodology(prov):
       strong at step one and ordinary after is indistinguishable there from one that is flat. Why the
       next step carries most of the weight for a trader, and how much later steps carry once trading
       costs money, is on the <a href="horizon-weights.html">horizon weights</a> page and in the
-      <a href="horizon-note.pdf">horizon note</a>.</p>
+      <a href="horizon-note.pdf">horizon note</a>. The leaderboard's default view is the next step
+      alone. Its Horizon menu weights leads 1 to 12 for a trading set-up instead (below).</p>
     <h2>The panels</h2>
     <p>Economic series from FRED at weekly, monthly and daily frequency, daily price series, and the
       414 M4 hourly series. The target is the one-step change of each series: its first difference, or
@@ -362,6 +366,21 @@ def methodology(prov):
       when it emits nine deciles, because a tight reconstruction of nine deciles manufactures about half
       a nat of apparent deficit. Models that emit sample paths are not on the tables: their
       reconstructed densities carry sampling noise the quantile models do not.</p>
+    <p>Some models state a density outright, and need no reconstruction: laplace and granger, the
+      classical models (Gaussian, and GARCH-t's Student-t), and foundation models with a parametric
+      output head (Moirai 1.x and Moirai-MoE, Lag-Llama, Toto 1.0). These are scored by their own density
+      at the realised value; their quantiles and CRPS come from 300 draws of the same distribution. The
+      leaderboard's <i>densities only</i> box keeps just these models.</p>
+    <h2>Longer horizons</h2>
+    <p>The Horizon menu replaces the one-step score with a weighted score over leads 1 to 12. For each
+      target, each lead's log score is weighted by how much that lead matters to the chosen trading
+      set-up (the presets on the <a href="horizon-weights.html">horizon weights</a> page), and the
+      weighted score is paired with laplace's series by series, as above. CRPS and coverage are weighted
+      the same way. The foundation models make one 12-step request per origin and every lead is read from
+      it; laplace is run separately for each lead. These views use the first 200 series of each panel.
+      For set-ups that put material weight past lead 12 (daily equity at 30 bp, hourly crypto), the first
+      twelve leads are renormalised, so early leads are overweighted. Adjacent leads overlap, which
+      makes the per-series test's win and loss counts approximate there.</p>
     <p>A series is left out when its outcomes over the test window take fewer than three distinct
       values. Most such series never move in the window (425 of 3,013 weekly test windows are all
       zero), and a log score on them measures how sharply a model spikes at zero. The rule uses only
@@ -446,7 +465,7 @@ def methodology(prov):
     lic.append("The other models, laplace, granger and the classical models included, are open.")
     body = body.replace("%LICENCES%", " ".join(lic))
     return page("Foundational prediction: methodology", body,
-                "How the tables are computed: one-step densities, paired Diebold-Mariano tests, online baselines, a family split for trained models.")
+                "How the tables are computed: one-step and horizon-weighted densities, paired Diebold-Mariano tests, online baselines, a family split for trained models.")
 
 
 def horizons():
@@ -514,188 +533,50 @@ def other_benchmarks():
                 "Other public benchmarks and leaderboards for forecasting and foundation models.")
 
 
-# Horizon-weighted boards: one per cost preset on the horizon weights page, scored by
-# summarize_canonical.py CANON_WEIGHTS over the lead 1-12 study (preds_leads12) into
-# canonical_summary_{vs_laplace,coverage}_hw_<key>.csv; _hw_k1 is lead 1 alone on the
-# same series. Each preset is shown on the panel of its trading interval.
-HW_BOARDS = [  # (summary key, preset label in horizon_weights_data.json, stratum)
-    ("futures", "Daily index futures, 1 bp", "daily:price"),
-    ("fx", "Weekly FX, 2 bp", "weekly:econ"),
-    ("alloc", "Monthly asset allocation, 10 bp", "monthly:econ"),
-    ("largecap", "Daily US large-cap equity, 5 bp", "daily:price"),
-    ("equity30", "Daily equity, 30 bp", "daily:price"),
-    ("crypto", "Hourly crypto (taker), 10 bp", "m4-hourly:econ"),
+# Horizon weighting on the leaderboard: the Horizon menu swaps the next-data-point data for
+# one of these, scored by summarize_canonical.py CANON_WEIGHTS over the lead 1-12 study
+# (preds_leads12) into canonical_{pairs,per_series}_hw_<key>.csv. Weights are the presets
+# on the horizon weights page.
+HW_PRESETS = [  # (summary key, preset label in horizon_weights_data.json)
+    ("futures", "Daily index futures, 1 bp"),
+    ("fx", "Weekly FX, 2 bp"),
+    ("alloc", "Monthly asset allocation, 10 bp"),
+    ("largecap", "Daily US large-cap equity, 5 bp"),
+    ("equity30", "Daily equity, 30 bp"),
+    ("crypto", "Hourly crypto (taker), 10 bp"),
 ]
-_HW_PANEL = {"daily:price": "daily price series", "weekly:econ": "weekly economic series",
-             "monthly:econ": "monthly economic series", "m4-hourly:econ": "M4 hourly series"}
 
 
-def horizon_boards_page(prov):
+def horizon_options():
+    """[{key, label, note}] for the presets whose weighted files exist."""
     presets = {p["label"]: p for p in json.load(open(os.path.join(HERE, "horizon_weights_data.json")))["presets"]}
-
-    def table(key):
-        rows = {}
-        p = os.path.join(BENCH, f"canonical_summary_vs_laplace_hw_{key}.csv")
-        if os.path.exists(p):
-            for r in csv.DictReader(open(p)):
-                rows[(r["study"], r["model"])] = r
-        cv = {}
-        p = os.path.join(BENCH, f"canonical_summary_coverage_hw_{key}.csv")
-        if os.path.exists(p):
-            for r in csv.DictReader(open(p)):
-                cv[(r["study"], r["method"])] = float(r["cov_central90"])
-        return rows, cv
-
-    k1, _ = table("k1")
-    sections = []
-    for key, label, st in HW_BOARDS:
-        rows, cv = table(key)
-        pre = presets.get(label)
-        if pre is None or not rows:
+    out = []
+    for key, label in HW_PRESETS:
+        if label not in presets or not os.path.exists(os.path.join(BENCH, f"canonical_pairs_hw_{key}.csv")):
             continue
-        w = pre["w"]
-        beyond = max(0.0, 1.0 - sum(w[:12]))
-        ms = sorted(((m, r) for (s, m), r in rows.items() if s == st and m in FP_MODELS),
-                    key=lambda x: -float(x[1]["med_dLL"]))
-        trs = []
-        for m, r in ms:
-            wi, d, l = int(r["win"]), int(r["draw"]), int(r["loss"])
-            r1 = k1.get((st, m))
-            c = cv.get((st, m))
-            dash = '<td class="num">&ndash;</td>'
-            k1cell = f'<td class="num">{float(r1["med_dLL"]):+.3f}</td>' if r1 else dash
-            crps = f'<td class="num">{float(r["med_crps_ratio"]):.3f}</td>' if r["med_crps_ratio"] else dash
-            covc = f'<td class="num">{c:.3f}</td>' if c is not None else dash
-            trs.append(f'<tr><td><span class="dot {FP_MODELS[m][1]}"></span>{FP_MODELS[m][0]}</td>'
-                       f'<td class="num">{int(r["n_series"]):,}</td><td>{_bar(wi, d, l)}</td>'
-                       f'<td class="num">{float(r["med_dLL"]):+.3f}</td>{k1cell}{crps}{covc}</tr>')
-        lc = cv.get((st, "laplace"))
-        trs.append(f'<tr><td><span class="dot ours"></span>laplace (reference)</td><td></td><td></td>'
-                   f'<td class="num">0</td><td class="num">0</td><td class="num">1</td>'
-                   f'<td class="num">{lc:.3f}</td></tr>' if lc is not None else "")
-        note = (f' Leads past 12 carry {fmt_pct(beyond)} of this set-up\'s weight. They are not scored, and the'
-                f' first twelve are renormalised, so early leads are overweighted here.') if beyond >= 0.01 else ""
-        n = int(ms[0][1]["n_series"]) if ms else 0
-        sections.append(f"""
-    <h2>{label}</h2>
-    <p class="small">Scored on {n} {_HW_PANEL[st]}. Lead 1 carries {fmt_pct(w[0] / max(sum(w[:12]), 1e-12))} of the
-      weight over leads 1 to 12.{note}</p>
-    <div style="overflow-x:auto"><table class="lb">
-      <thead><tr><th>model</th><th class="num">series</th><th>win / loss</th>
-      <th class="num" title="Median per-series gap in the horizon-weighted log score, nats; positive beats laplace">&Delta;LL weighted</th>
-      <th class="num" title="The same gap at lead 1 alone, on the same series">&Delta;LL k = 1</th>
-      <th class="num" title="Median per-series ratio of horizon-weighted CRPS to laplace's">CRPS</th>
-      <th class="num" title="Central 90% interval coverage, weighted over leads">cov<sub>90</sub></th></tr></thead>
-      <tbody>{"".join(trs)}</tbody></table></div>""")
-    body = f"""
-    <h1>Horizon-weighted boards</h1>
-    <p class="lede">One board per trading set-up: each forecast lead weighted by how much it matters
-      to that trader.</p>
-    <p>The weights are the ones on the <a href="horizon-weights.html">horizon weights</a> page. For every
-      origin each model forecasts leads 1 to 12. Each target's log score is the weighted sum of its
-      lead-1 to lead-12 log scores, and every model is paired with laplace on that weighted score, series
-      by series. Win and loss come from a per-series Diebold&ndash;Mariano test on it. CRPS and coverage are
-      weighted the same way.</p>
-    <p>The foundation models make one 12-step request per origin and every lead is read from it. laplace
-      is run separately for each lead, as <code>laplace(j)</code>. The classical arms are refit each step.
-      The sample is the first 200 series of each panel, so these boards are smaller than the
-      <a href="index.html">next-data-point board</a>. The k = 1 column scores lead 1 alone on the same
-      series, for comparison.</p>
-    {"".join(sections)}
-    <div class="legend"><span><span class="dot foundation"></span>foundation model</span>
-      <span><span class="dot classical"></span>classical, refit every step</span>
-      <span><span class="dot ours"></span>laplace</span></div>
-    <p class="foot">Adjacent leads overlap, so the weighted score differential is autocorrelated beyond
-      the few lags the Diebold&ndash;Mariano variance allows for. Read win and loss counts on
-      long-horizon set-ups as approximate. GARCH-t has no multi-step forecast yet and is absent.
-      AutoARIMA reached 75 hourly series within its time limit.</p>
-    <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
-"""
-    return page("Foundational prediction: horizon-weighted boards", body,
-                "Leaderboards scored on forecast leads 1 to 12, weighted for six trading set-ups.")
+        w = presets[label]["w"]
+        s12 = sum(w[:12])
+        beyond = max(0.0, 1.0 - s12)
+        note = (f"Leads 1 to 12, each target's log score weighted for {label[0].lower() + label[1:]}; lead 1 carries "
+                f"{fmt_pct(w[0] / s12)} of the weight (<a href=\"horizon-weights.html\">horizon weights</a>). "
+                f"First 200 series of each panel. Foundation models read every lead from one 12-step request; "
+                f"laplace runs per lead.")
+        if beyond >= 0.01:
+            note += (f" Leads past 12 carry {fmt_pct(beyond)} of this set-up's weight and are not scored, so the "
+                     f"early leads are overweighted.")
+        note += " Adjacent leads overlap, so read win and loss counts as approximate."
+        out.append(dict(key=key, label=label, note=note))
+    return out
 
 
-# Density board: only models whose log score is their own predictive density, with no
-# reconstruction from quantiles or draws. laplace and granger; the classical arms (the
-# Gaussian predictive of ARIMA, ETS, Theta and smooth; GARCH-t's Student-t, as a fine
-# Gaussian scale mixture); and the foundation models with a parametric head, scored by
-# that density at the realised value (arm_adapters.NativeDensity).
-DENSITY_MODELS = {   # arm -> (display name, kind, what the density is)
-    "laplace": ("laplace", "ours", "Gaussian mixture over its trunk and leaves"),
-    "learned(e2)": ("granger", "ours", "mixture of frozen and trained laplace"),
-    "Moirai-1.1-R-small(native)": ("Moirai 1.1-R small", "foundation", "Student-t / normal / NB / log-normal mixture"),
-    "Moirai-1.0-R-small(native)": ("Moirai 1.0-R small", "foundation", "Student-t / normal / NB / log-normal mixture"),
-    "Moirai-MoE-small(native)": ("Moirai-MoE small", "foundation", "Student-t / normal / NB / log-normal mixture"),
-    "Lag-Llama(native)": ("Lag-Llama", "foundation", "Student-t"),
-    "Toto-Open-Base-1.0(native)": ("Toto 1.0", "foundation", "Student-t mixture"),
-    "GARCH-t": ("GARCH-t", "classical", "Student-t"),
-    "AutoARIMA": ("AutoARIMA", "classical", "Gaussian"),
-    "AutoETS": ("AutoETS", "classical", "Gaussian"),
-    "AutoTheta": ("AutoTheta", "classical", "Gaussian"),
-    "smooth-AutoMSARIMA": ("smooth MSARIMA", "classical", "Gaussian"),
-}
-_PANEL_SIZE = {"weekly:econ": 2545, "monthly:econ": 5582, "daily:econ": 2042, "m4-hourly:econ": 414, "daily:price": 8685}
-
-
-def density_board_page(prov, vs, cov):
-    secs = []
-    for x in FP_STRATA:
-        st = x["id"]
-        ms = [(m, r) for (s, m), r in vs.items() if s == st and m in DENSITY_MODELS and m != "learned(e2)"]
-        # granger: the run shown on the main board for this panel (scored on its held-out half)
-        run = next((a for a in LAPLACEPP_RUNS.get(st, LAPLACEPP_RUNS["*"]) if (st, a) in vs), None)
-        if run:
-            ms.append(("learned(e2)", vs[(st, run)]))
-        ms.sort(key=lambda t: -float(t[1]["med_dLL"]))
-        if not ms:
-            continue
-        trs = []
-        for m, r in ms:
-            name, kind, what = DENSITY_MODELS[m]
-            w, d, l = int(r["win"]), int(r["draw"]), int(r["loss"])
-            c = cov.get((st, r["model"]))          # granger's row is its shown run
-            cv = f'{float(c["cov_central90"]):.3f}' if c else "&ndash;"
-            n = int(r["n_series"])
-            run = (' <span class="muted small">(held-out half)</span>' if m == "learned(e2)" else
-                   ' <span class="muted small">(running)</span>' if n < 0.95 * _PANEL_SIZE.get(st, n) else "")
-            trs.append(f'<tr><td><span class="dot {kind}"></span>{name}{run}</td>'
-                       f'<td class="small muted" style="white-space:normal">{what}</td>'
-                       f'<td class="num">{n:,}</td><td>{_bar(w, d, l)}</td>'
-                       f'<td class="num">{float(r["med_dLL"]):+.3f}</td>'
-                       f'<td class="num">{float(r["med_crps_ratio"]):.3f}</td><td class="num">{cv}</td></tr>')
-        lc = cov.get((st, "laplace"))
-        trs.append(f'<tr><td><span class="dot ours"></span>laplace (reference)</td>'
-                   f'<td class="small muted">{DENSITY_MODELS["laplace"][2]}</td><td></td><td></td>'
-                   f'<td class="num">0</td><td class="num">1</td>'
-                   f'<td class="num">{float(lc["cov_central90"]):.3f}</td></tr>' if lc else "")
-        secs.append(f"""
-    <h2>{x["kind"]}, {x["freq"]}</h2>
-    <div style="overflow-x:auto"><table class="lb">
-      <thead><tr><th>model</th><th>density</th><th class="num">series</th><th>win / loss</th>
-      <th class="num" title="Median per-series log-score gap in nats; positive beats laplace">&Delta;LL</th>
-      <th class="num" title="Median per-series CRPS ratio to laplace">CRPS</th>
-      <th class="num" title="Central 90% interval coverage, target 0.90">cov<sub>90</sub></th></tr></thead>
-      <tbody>{"".join(trs)}</tbody></table></div>""")
-    body = f"""
-    <h1>Density board</h1>
-    <p class="lede">Only models that state a probability density. Each is scored by its own density at the
-      realised value.</p>
-    <p>Most foundation models return quantiles. On the <a href="index.html">main board</a> their log scores
-      come through a reconstruction from those quantiles, and the reconstruction moves the score. The models
-      here need none. laplace, granger and the classical arms have closed-form predictives. Moirai 1.x,
-      Moirai-MoE, Lag-Llama and Toto 1.0 have parametric output heads, and their log score is that head's
-      density at the realised value. Their quantiles and CRPS come from 300 draws of the same distribution.
-      Every model is paired with laplace on the same series, one step ahead, as on the main board.</p>
-    {"".join(secs)}
-    <div class="legend"><span><span class="dot foundation"></span>foundation model</span>
-      <span><span class="dot classical"></span>classical, refit every step</span>
-      <span><span class="dot ours"></span>laplace and granger</span></div>
-    <p class="foot">GARCH-t's Student-t is scored as a 24-component Gaussian scale mixture, within about
-      0.001 nats of the exact density. Rows marked running have not yet covered the panel.</p>
-    <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
-"""
-    return page("Foundational prediction: density board", body,
-                "One-step leaderboards restricted to models that state a probability density, each scored by its own density.")
+# "Densities only" on the leaderboard keeps the models whose log score is their own
+# predictive density, with no reconstruction from quantiles or draws: laplace and granger;
+# the classical arms (Gaussian; GARCH-t's Student-t as a fine Gaussian scale mixture); and
+# foundation models with a parametric head, scored by that density at the realised value
+# (arm_adapters.NativeDensity).
+DENSITY_MODELS = ["laplace", "learned(e2)", "GARCH-t", "AutoARIMA", "AutoETS", "AutoTheta", "smooth-AutoMSARIMA",
+                  "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)", "Moirai-MoE-small(native)",
+                  "Lag-Llama(native)", "Toto-Open-Base-1.0(native)"]
 
 
 # Published interviews, newest first: (slug, name, affiliation, date, one-line summary).
@@ -909,7 +790,7 @@ FP_STRATA = [
 ]
 
 
-def leaderboard(prov, written, pages=None):
+def leaderboard(prov, written, pages=None, horizons=None):
     import explorer
     strata = [x for x in FP_STRATA if x["id"] in written]
     names = {k: v[0] for k, v in FP_MODELS.items()}
@@ -927,7 +808,11 @@ def leaderboard(prov, written, pages=None):
       <span class="lab">Reference</span><div><select id="ex-ref"></select>
         <label class="small muted" style="margin-left:14px" title="granger is trained on one half of the series and scored only on the other. Tick to score every model on that held-out half, so all rows cover the same series.">
         <input type="checkbox" id="ex-held"> held-out series only</label></div>
+      <span class="lab">Horizon</span><div><select id="ex-hz" title="Score the next data point alone, or every lead from 1 to 12 weighted for a trading set-up (weights from the horizon weights page)"></select>
+        <label class="small muted" style="margin-left:14px" title="Keep only models that state a probability density and are scored by it: no reconstruction from quantiles or draws">
+        <input type="checkbox" id="ex-dens"> densities only</label></div>
     </div>
+    <p id="ex-hnote" class="small muted"></p>
     <details><summary class="small muted">Series types <button class="linkbtn" id="ex-clear">clear</button></summary>
       <div id="ex-tags"></div>
     </details>
@@ -946,7 +831,7 @@ def leaderboard(prov, written, pages=None):
     <p class="foot" id="ex-runs"></p>
     <p class="foot">granger is trained on one half of each panel (split by series family) and scored only on the other
       half, so its row covers fewer series; tick <i>held-out series only</i> to put every model on that same half.</p>
-    <p class="foot">* By log score: a per-series Diebold&ndash;Mariano test on the log predictive density, 64 one-step
+    <p class="foot">* By log score: a per-series Diebold&ndash;Mariano test on the log predictive density (lead-weighted under a Horizon preset), 64
       points per series. Click a column to sort.</p>
     <div class="legend"><span><span class="dot foundation"></span>foundation model</span>
       <span><span class="dot classical"></span>classical, refit every step</span>
@@ -958,7 +843,7 @@ def leaderboard(prov, written, pages=None):
       under its non-commercial licence. Method: <a href="methodology.html">methodology</a>.
       Models we track but cannot run here are listed, with reasons, under <a href="not-evaluated.html">not evaluated</a>.</p>
     <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
-    <script>window.FP_NAMES = {json.dumps(names)}; window.FP_KIND = {json.dumps(kinds)}; window.FP_STRATA = {json.dumps(strata)}; window.FP_LIC = {json.dumps(FP_LICENSES)}; window.FP_PAGES = {json.dumps(pages or {})};</script>
+    <script>window.FP_NAMES = {json.dumps(names)}; window.FP_KIND = {json.dumps(kinds)}; window.FP_STRATA = {json.dumps(strata)}; window.FP_LIC = {json.dumps(FP_LICENSES)}; window.FP_PAGES = {json.dumps(pages or {})}; window.FP_HORIZONS = {json.dumps(horizons or [])}; window.FP_DENSITY = {json.dumps({m: 1 for m in DENSITY_MODELS})};</script>
     <script>{explorer.EXPLORER_JS}</script>
 """
     return page("Foundational prediction: the next data point", body,
@@ -1279,6 +1164,76 @@ def papers_page(prov):
 """
     return page("Foundational prediction: papers", body,
                 "Notes and papers behind the leaderboards: the one-step case for evaluating time-series models in an investment context.")
+
+
+def _bib_entries(path):
+    """Minimal BibTeX reader: {key: {field: value}} for the plain entries these files use."""
+    import re
+    out = {}
+    src = open(path).read()
+    for m in re.finditer(r"@(\w+)\s*\{\s*([^,\s]+)\s*,(.*?)\n\}", src, re.S):
+        fields = {}
+        for f in re.finditer(r"(\w+)\s*=\s*\{((?:[^{}]|\{[^{}]*\})*)\}", m.group(3), re.S):
+            fields[f.group(1).lower()] = re.sub(r"\s+", " ", f.group(2).replace("{", "").replace("}", "")).strip()
+        fields["_type"] = m.group(1).lower()
+        out[m.group(2)] = fields
+    return out
+
+
+def _bib_html(e):
+    import html
+    def short(a):            # "Last, First Middle" or "First Middle Last" -> "Last, F. M."
+        last, first = (a.split(",", 1) + [""])[:2] if "," in a else (a.split()[-1], " ".join(a.split()[:-1]))
+        ini = " ".join(p[0] + "." for p in first.replace("-", " ").split() if p[0].isalpha())
+        return f"{last.strip()}, {ini}" if ini else last.strip()
+    authors = [a.strip() for a in e.get("author", "").split(" and ") if a.strip()]
+    more = len(authors) > 3 or "others" in authors
+    authors = [short(a) for a in authors if a != "others"][:3]
+    who = (", ".join(authors[:-1]) + " and " + authors[-1] if len(authors) > 1 and not more
+           else ", ".join(authors) + (" et al." if more else "")) if authors else ""
+    venue = e.get("journal") or e.get("booktitle") or e.get("publisher") or e.get("howpublished") or ""
+    link = e.get("url") or (f"https://doi.org/{e['doi']}" if e.get("doi") else "")
+    title = e.get("title", "").rstrip(".")
+    s = f"{html.escape(who)} ({e.get('year', 'n.d.')}). {html.escape(title)}{'' if title.endswith(('?', '!')) else '.'}"
+    if venue:
+        s += f" <i>{html.escape(venue)}</i>."
+    if link:
+        s += f' <a href="{html.escape(link)}">{html.escape(link.replace("https://", ""))}</a>'
+    return s
+
+
+def bibliography_page(prov, specs):
+    """The literature the site draws on: the reference lists of the site's own papers and of
+    the benchmark paper, then the papers behind each model on the leaderboard."""
+    import glob as _g
+    bibs = sorted(_g.glob(os.path.join(HERE, "papers", "*", "*.bib")))
+    bibs += sorted(_g.glob(os.path.join(SKATERS, "papers", "stronger-benchmark", "*.bib")))
+    entries = {}
+    for b in bibs:
+        for k, e in _bib_entries(b).items():
+            entries.setdefault(k, e)
+    general = sorted(entries.values(), key=lambda e: (e.get("author", "").split(",")[0].lower(), e.get("year", "")))
+    model_refs = []
+    for spec in specs:
+        items = [f'{t}: <a href="{u}">{u.replace("https://", "")}</a>' for t, u in spec.get("links", [])
+                 if t.lower().startswith(("paper", "report"))] + MODEL_REFS.get(spec["slug"], [])
+        if items:
+            model_refs.append(f'<li><a href="./model-{spec["slug"]}.html">{spec["name"]}</a>: ' + "; ".join(items) + "</li>")
+    body = f"""
+    <h1>Bibliography</h1>
+    <p class="lede">The literature behind the leaderboards: forecast evaluation, scoring rules, foundation
+      models and the trading questions that motivate the horizon weights.</p>
+    <p class="small muted">Drawn from the reference lists of <a href="./papers.html">this site's papers</a> and the
+      <a href="https://skaters.microprediction.org/papers.html">benchmark paper</a>, then the papers behind each
+      model on the board. {len(general)} works.</p>
+    <h2>General</h2>
+    <ol class="refs">{"".join(f"<li>{_bib_html(e)}</li>" for e in general)}</ol>
+    <h2>Models on the board</h2>
+    <ul class="refs">{"".join(model_refs)}</ul>
+    <p class="stamp">Built {prov['built']}.</p>
+"""
+    return page("Foundational prediction: bibliography", body,
+                "References on forecast evaluation, scoring rules and time-series foundation models.")
 
 
 # ---------------------------------------------------------------- model pages
@@ -1609,18 +1564,21 @@ def main():
     i0 = NAV.index('<a href="./laplace.html">laplace</a>'); i1 = NAV.index('<a href="./laplacepp.html">granger</a>') + len('<a href="./laplacepp.html">granger</a>')
     NAV = NAV[:NAV.rfind("\n", 0, i0) + 1] + models_nav_block(specs) + NAV[i1:]
     if INTERVIEWS:                      # the nav item appears with the first published interview
-        papers = '        <a href="./papers.html">Papers</a>'
+        papers = '        <span class="menu" tabindex="0"><span class="menu-label">Papers &#9662;</span>'
         NAV = NAV.replace(papers, '        <a href="./interviews.html">Interviews</a>\n' + papers)
     os.makedirs(OUT, exist_ok=True)
     shutil.copy(os.path.join(SKATERS, "docs", "academic.css"), os.path.join(OUT, "academic.css"))
     shutil.copy(os.path.join(SKATERS, "docs", "assets", "frontier3d.js"), os.path.join(OUT, "frontier3d.js"))
     import explorer
     written = explorer.export(BENCH, OUT, EXPLORER_MODELS, aliases={"learned(e2)": LAPLACEPP_RUNS})
+    horizons = horizon_options()
+    for h in horizons:                  # the Horizon menu's data: same strata, lead-weighted scores
+        explorer.export(BENCH, OUT, EXPLORER_MODELS, suffix=f"_hw_{h['key']}")
     pages = {"laplace": "laplace.html", "learned(e2)": "laplacepp.html"}
     for spec in specs:
         for a, _lab in spec["arms"]:
             pages.setdefault(a, f"model-{spec['slug']}.html")
-    open(os.path.join(OUT, "index.html"), "w").write(leaderboard(prov, written, pages))
+    open(os.path.join(OUT, "index.html"), "w").write(leaderboard(prov, written, pages, horizons))
     open(os.path.join(OUT, "frontier.html"), "w").write(frontier_page(prov))
     perf = json.load(open(os.path.join(BENCH, "perf_results.json")))
     f3 = json.load(open(os.path.join(BENCH, "frontier3d.json")))
@@ -1641,13 +1599,12 @@ def main():
         open(os.path.join(OUT, f"model-{spec['slug']}.html"), "w").write(model_page(spec, prov, perf_by, mb, sizes(f3)))
     # gift.html (the GIFT-Eval reconciliation) is not built until the reconciliation exists
     open(os.path.join(OUT, "other-benchmarks.html"), "w").write(other_benchmarks())
-    open(os.path.join(OUT, "horizon-boards.html"), "w").write(horizon_boards_page(prov))
-    open(os.path.join(OUT, "density-board.html"), "w").write(density_board_page(prov, vs, cov))
     if INTERVIEWS:
         open(os.path.join(OUT, "interviews.html"), "w").write(interviews_page())
         for slug, name, affil, date, _ in INTERVIEWS:
             open(os.path.join(OUT, f"interview-{slug}.html"), "w").write(interview_page(slug, name, affil, date))
     open(os.path.join(OUT, "papers.html"), "w").write(papers_page(prov))
+    open(os.path.join(OUT, "bibliography.html"), "w").write(bibliography_page(prov, specs))
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     json.dump(prov, open(os.path.join(OUT, "provenance.json"), "w"), indent=1)
     print(f"[build] docs/ written from skaters {prov['skaters_commit']}")

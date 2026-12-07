@@ -24,7 +24,7 @@ TAG_GROUPS = [
 ]
 
 
-def export(bench, out_dir, roster_names, aliases=None):
+def export(bench, out_dir, roster_names, aliases=None, suffix=""):
     """Write <out_dir>/data/<stratum>.json; returns the list of strata written.
     aliases: {shown arm: [fallback arms] or {stratum: [...], "*": [...]}} -- on a stratum where the shown arm has
     no rows, the first fallback that has rows is shown under its name (the page
@@ -37,14 +37,14 @@ def export(bench, out_dir, roster_names, aliases=None):
         tags_by[(corpus, r["series"])] = t
     pairs = collections.defaultdict(lambda: collections.defaultdict(list))
     seen = collections.defaultdict(set)
-    for r in csv.DictReader(open(os.path.join(bench, "canonical_pairs.csv"))):
+    for r in csv.DictReader(open(os.path.join(bench, f"canonical_pairs{suffix}.csv"))):
         st = r["study"]
         key = f'{r["a"]}|{r["b"]}'
         pairs[st][key].append((r["series"], r["verdict"], float(r["dLL"]),
                                float(r["crps_ratio"]) if r["crps_ratio"] else None))
         seen[st].add(r["series"])
     cov = collections.defaultdict(lambda: collections.defaultdict(dict))
-    for r in csv.DictReader(open(os.path.join(bench, "canonical_per_series.csv"))):
+    for r in csv.DictReader(open(os.path.join(bench, f"canonical_per_series{suffix}.csv"))):
         cov[r["study"]][r["model"]][r["series"]] = (int(r["in90"]), int(r["n_steps"]))
     os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
     written = []
@@ -85,7 +85,7 @@ def export(bench, out_dir, roster_names, aliases=None):
             held = [1] * len(series)
         data = {"stratum": st, "runs": shown_run, "held": held, "series": series, "tags": all_tags, "groups": TAG_GROUPS,
                 "series_tags": stags, "models": models, "pairs": P, "cov": C}
-        with open(os.path.join(out_dir, "data", st.replace(":", "-") + ".json"), "w") as fh:
+        with open(os.path.join(out_dir, "data", st.replace(":", "-") + suffix.replace("_", ".") + ".json"), "w") as fh:
             json.dump(data, fh, separators=(",", ":"))
         written.append(st)
     return written
@@ -94,8 +94,13 @@ def export(bench, out_dir, roster_names, aliases=None):
 EXPLORER_JS = r"""
 (function () {
   var LIC = window.FP_LIC || {}, NAMES = window.FP_NAMES || {}, KIND = window.FP_KIND || {}, STRATA = window.FP_STRATA || [];
-  var state = { kind: null, freq: null, ref: 'laplace', tags: {}, data: null, sort: { col: 'net', dir: -1 }, heldOnly: false };
+  var state = { kind: null, freq: null, ref: 'laplace', tags: {}, data: null, sort: { col: 'net', dir: -1 }, heldOnly: false,
+                hz: '', dens: false };
   var cache = {};
+  var HZ = window.FP_HORIZONS || [], DENS = window.FP_DENSITY || {};
+  function hzNote() { var h = HZ.filter(function (x) { return x.key === state.hz; })[0];
+    document.getElementById('ex-hnote').innerHTML = h ? h.note : ''; }
+  function shown(m) { return !state.dens || DENS[m]; }
   function name(m) { return NAMES[m] || m; }
   var PAGES = window.FP_PAGES || {};
   function linked(m) { return PAGES[m] ? '<a href="' + PAGES[m] + '">' + name(m) + '</a>' : name(m); }
@@ -170,7 +175,7 @@ EXPLORER_JS = r"""
   function rows(d, keep) {
     var ref = state.ref, out = [];
     d.models.forEach(function (m) {
-      if (m === ref) return;
+      if (m === ref || !shown(m)) return;
       var rs = d.pairs[m + '|' + ref], flip = false;
       if (!rs) { rs = d.pairs[ref + '|' + m]; flip = true; }
       if (!rs) return;
@@ -255,7 +260,8 @@ EXPLORER_JS = r"""
     seg('ex-freq', [[ALL, ALL]].concat(freqs.map(function (f) { return [f, f]; })), state.freq, function (v) { state.freq = v; go(); });
   }
   function chips(d) {
-    document.getElementById('ex-ref').innerHTML = d.models.map(function (m) {
+    if (!shown(state.ref)) state.ref = 'laplace';
+    document.getElementById('ex-ref').innerHTML = d.models.filter(shown).map(function (m) {
       return '<option value="' + m + '"' + (m === state.ref ? ' selected' : '') + '>' + name(m) + '</option>'; }).join('');
     document.getElementById('ex-tags').innerHTML = groupsShown(d).map(function (g) {
       return '<div class="chipgroup"><span class="glabel">' + g[0] + '</span>' + g[1].map(function (t) {
@@ -266,27 +272,38 @@ EXPLORER_JS = r"""
         b.classList.toggle('on', !!state.tags[b.dataset.tag]); render(); });
     });
   }
-  function hash() { try { history.replaceState(null, '', '#' + encodeURIComponent(state.kind) + '/' + encodeURIComponent(state.freq)); } catch (e) {} }
+  function hash() { try { history.replaceState(null, '', '#' + encodeURIComponent(state.kind) + '/' + encodeURIComponent(state.freq) +
+    (state.hz ? '/' + encodeURIComponent(state.ref) + '/' + state.hz : '')); } catch (e) {} }
   function go() {
     controls(); hash();
+    hzNote();
     var ids = chosen(); if (!ids.length) return;
-    var want = ids.join(',');
-    var apply = function (d) { state.data = d; if (d.models.indexOf(state.ref) < 0) state.ref = d.models.indexOf('laplace') >= 0 ? 'laplace' : d.models[0]; chips(d); render(); };
+    var hz = state.hz, sfx = hz ? '.hw.' + hz : '';
+    var key = function () { return chosen().join(',') + '|' + state.hz; };
+    var want = key();
+    var apply = function (d) { state.data = d; if (d.models.indexOf(state.ref) < 0 || !shown(state.ref)) state.ref = d.models.indexOf('laplace') >= 0 ? 'laplace' : d.models[0]; chips(d); render(); };
     if (cache[want]) return apply(cache[want]);
     document.getElementById('ex-body').innerHTML = '<tr><td colspan="7" class="muted">loading&hellip;</td></tr>';
     Promise.all(ids.map(function (st) {
-      return cache[st] ? Promise.resolve(cache[st]) : fetch('./data/' + st.replace(':', '-') + '.json')
+      var k = st + sfx;
+      return cache[k] ? Promise.resolve(cache[k]) : fetch('./data/' + st.replace(':', '-') + sfx + '.json')
         .then(function (r) { if (!r.ok) throw new Error(st + ': HTTP ' + r.status); return r.json(); })
-        .then(function (d) { cache[st] = d; return d; });
+        .then(function (d) { cache[k] = d; return d; });
     })).then(function (ds) {
-      cache[want] = merge(ds); if (chosen().join(',') === want) apply(cache[want]);
+      cache[want] = merge(ds); if (key() === want) apply(cache[want]);
     }).catch(function (e) {
-      if (chosen().join(',') === want)
+      if (key() === want)
         document.getElementById('ex-body').innerHTML = '<tr><td colspan="7" class="muted">could not load the data (' + e.message + ')</td></tr>';
     });
   }
   document.getElementById('ex-ref').addEventListener('change', function (e) { state.ref = e.target.value; render(); });
   document.getElementById('ex-held').addEventListener('change', function (e) { state.heldOnly = e.target.checked; render(); });
+  var hzSel = document.getElementById('ex-hz');
+  hzSel.innerHTML = '<option value="">Next data point (k = 1)</option>' +
+    HZ.map(function (h) { return '<option value="' + h.key + '">' + h.label + '</option>'; }).join('');
+  hzSel.addEventListener('change', function (e) { state.hz = e.target.value; go(); });
+  document.getElementById('ex-dens').addEventListener('change', function (e) {
+    state.dens = e.target.checked; if (state.data) { chips(state.data); render(); } });
   document.getElementById('ex-clear').addEventListener('click', function () { state.tags = {}; if (state.data) { chips(state.data); render(); } });
   Array.prototype.forEach.call(document.querySelectorAll('#ex-table th[data-col]'), function (th) {
     th.addEventListener('click', function () {
@@ -303,6 +320,7 @@ EXPLORER_JS = r"""
   if (okKind && okFreq) { state.kind = h[0]; state.freq = h[1]; }
   else { state.kind = STRATA[0].kind; state.freq = STRATA[0].freq; }
   if (h[2]) state.ref = h[2];          // #kind/freq/reference-model, used by the model pages
+  if (h[3] && HZ.some(function (x) { return x.key === h[3]; })) { state.hz = h[3]; hzSel.value = h[3]; }   // .../horizon preset
   go();
 })();
 """
