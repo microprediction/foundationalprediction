@@ -24,7 +24,7 @@ TAG_GROUPS = [
 ]
 
 
-def export(bench, out_dir, roster_names, aliases=None, suffix=""):
+def export(bench, out_dir, roster_names, aliases=None, suffix="", strata=None):
     """Write <out_dir>/data/<stratum>.json; returns the list of strata written.
     aliases: {shown arm: [fallback arms] or {stratum: [...], "*": [...]}} -- on a stratum where the shown arm has
     no rows, the first fallback that has rows is shown under its name (the page
@@ -49,13 +49,15 @@ def export(bench, out_dir, roster_names, aliases=None, suffix=""):
     os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
     written = []
     for st in sorted(pairs):
+        if strata is not None and st not in strata:    # a panel the site does not show yet
+            continue
         corpus = st.split(":")[0]
         series = sorted(seen[st])
         idx = {s: i for i, s in enumerate(series)}
         all_tags = [t for _g, ts in TAG_GROUPS for t in ts]
         tix = {t: i for i, t in enumerate(all_tags)}
         stags = [[tix[t] for t in tags_by.get((corpus, s), []) if t in tix] for s in series]
-        P = {k: [[idx[s], v, round(d, 4), None if c is None else round(c, 4)] for s, v, d, c in rows]
+        P = {k: [[idx[s], v, round(d, 3), None if c is None else round(c, 3)] for s, v, d, c in rows]
              for k, rows in pairs[st].items()}
         C = {m: [[idx[s], h, n] for s, (h, n) in d.items() if s in idx] for m, d in cov[st].items()}
         # aliases: {shown arm: [candidate arms in priority order]}; the first

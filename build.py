@@ -348,8 +348,8 @@ def methodology(prov):
       streams, and it runs on more than 100,000 series. It needs no tuning, no training and no human
       choices per series. Its secondary use here is as a yardstick for the progress of foundation
       models. The usual classical benchmarks can be soft on accuracy and speed together, the corner that
-      often matters in financial applications, so a model that beats laplace has beaten a strong
-      default.
+      often matters in financial applications, so any model that beats laplace across diverse
+      collections of series has beaten a strong default.
       The <a href="frontier.html">accuracy and performance plots</a> place every model on both axes at once.</p>
     <p>Economic time series seldom orbit or carry strong waveforms. An interest rate or a price can
       wander across much of its range, and a good share of that range has a fair chance of being
@@ -592,7 +592,10 @@ def horizon_options():
 # (arm_adapters.NativeDensity).
 DENSITY_MODELS = ["laplace", "learned(e2)", "GARCH-t", "AutoARIMA", "AutoETS", "AutoTheta", "smooth-AutoMSARIMA",
                   "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)", "Moirai-MoE-small(native)",
-                  "Lag-Llama(native)", "Toto-Open-Base-1.0(native)"]
+                  "Lag-Llama(native)", "Toto-Open-Base-1.0(native)",
+                  # the wrappers warp the base density by a monotone map, so they keep an exact density
+                  "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
+                  "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid"]
 
 
 # Published interviews, newest first: (slug, name, affiliation, date, one-line summary).
@@ -714,6 +717,22 @@ FP_MODELS = {
     "ChakraTS-OS-10M(q21)": ("ChakraTS-OS 10M", "foundation"),
     # December 2026 (skaters #430): Amazon's Chronos-3, the 473M base size on its 103 native levels
     "Chronos-3-base(q103)": ("Chronos-3 base", "foundation"),
+    # time-series conformal wrappers (skaters PR #325, conformal_arms.py) on AutoARIMA and laplace:
+    # each pushes the base predictive through a monotone map fitted online to its PIT scores
+    "AutoARIMA+roll": ("AutoARIMA + rolling split conformal", "conformal"),
+    "AutoARIMA+nexcp": ("AutoARIMA + NexCP", "conformal"),
+    "AutoARIMA+aci": ("AutoARIMA + ACI", "conformal"),
+    "AutoARIMA+pid": ("AutoARIMA + conformal PID", "conformal"),
+    "laplace+roll": ("laplace + rolling split conformal", "conformal"),
+    "laplace+nexcp": ("laplace + NexCP", "conformal"),
+    "laplace+aci": ("laplace + ACI", "conformal"),
+    "laplace+pid": ("laplace + conformal PID", "conformal"),
+    "vovk-hist": ("Vovk histogram predictive system", "conformal"),
+}
+_CONFORMAL_WRAPPER_LIC = {
+    "AutoARIMA": ("Apache-2.0", "open", "https://github.com/Nixtla/statsforecast",
+                  "Apache-2.0 (statsforecast) for the base; the conformal wrapper is MIT (skaters): commercial use allowed"),
+    "laplace": ("MIT", "open", "https://github.com/microprediction/skaters/blob/main/LICENSE", "MIT: commercial use allowed"),
 }
 # store arm -> (short label, class, link, tooltip). class: open, restricted (free below a
 # revenue threshold), noncommercial
@@ -772,6 +791,9 @@ FP_LICENSES = {
     "ChakraTS-OS-10M(q21)": ("Non-commercial", "noncommercial", "https://huggingface.co/yhatlabs/ChakraTS-OS-10M",
                              "Chakra Non-Commercial Model License 1.0: research, evaluation and benchmarking only"),
     "Chronos-3-base(q103)": _APACHE[:2] + ("https://huggingface.co/amazon/chronos-3-base",) + _APACHE[3:],
+    **{f"{b}+{w}": _CONFORMAL_WRAPPER_LIC[b] for b in ("AutoARIMA", "laplace") for w in ("roll", "nexcp", "aci", "pid")},
+    "vovk-hist": ("MIT", "open", "https://github.com/microprediction/skaters/blob/main/LICENSE",
+                  "MIT (skaters implementation of Vovk's histogram predictive system): commercial use allowed"),
 }
 # laplace++ runs in priority order: the most-trained run scored on a stratum is shown
 # monthly: the run with the most training data scored so far; weekly: e3 (a third
@@ -794,6 +816,8 @@ EXPLORER_MODELS = [
     "PatchTST-FM-r2(q99)", "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL(q99)", "Kumo-large-reg(q99)",
     "ChakraTS-OS-10M(q21)", "Chronos-3-base(q103)",
     "CSP", "CSP&lap",
+    "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
+    "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
     "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t", "smooth-AutoMSARIMA",
 ]
 
@@ -1586,10 +1610,11 @@ def main():
     shutil.copy(os.path.join(SKATERS, "docs", "academic.css"), os.path.join(OUT, "academic.css"))
     shutil.copy(os.path.join(SKATERS, "docs", "assets", "frontier3d.js"), os.path.join(OUT, "frontier3d.js"))
     import explorer
-    written = explorer.export(BENCH, OUT, EXPLORER_MODELS, aliases={"learned(e2)": LAPLACEPP_RUNS})
+    shown = {x["id"] for x in FP_STRATA}
+    written = explorer.export(BENCH, OUT, EXPLORER_MODELS, aliases={"learned(e2)": LAPLACEPP_RUNS}, strata=shown)
     horizons = horizon_options()
     for h in horizons:                  # the Horizon menu's data: same strata, lead-weighted scores
-        explorer.export(BENCH, OUT, EXPLORER_MODELS, suffix=f"_hw_{h['key']}")
+        explorer.export(BENCH, OUT, EXPLORER_MODELS, suffix=f"_hw_{h['key']}", strata=shown)
     pages = {"laplace": "laplace.html", "learned(e2)": "laplacepp.html"}
     for spec in specs:
         for a, _lab in spec["arms"]:
