@@ -619,7 +619,7 @@ def horizon_boards_page(prov):
 # the paragraphs under it the answer. It is rendered to docs/interview-<slug>.html. The
 # "Interviews" nav item and interviews.html appear only once this list is non-empty.
 INTERVIEWS = [
-    ("yhatlabs", "YHat Labs", 'makers of <a href="./model-chakrats.html">ChakraTS-OS</a>', "December 2026",
+    ("yhatlabs", "Shubham Agrawal", 'YHat Labs, makers of <a href="./model-chakrats.html">ChakraTS-OS</a>', "December 2026",
      "Orbits and nearest neighbours, invariance under differencing and units, whose prior is inside a "
      "pretrained model, and the dumbest trick that paid."),
 ]
