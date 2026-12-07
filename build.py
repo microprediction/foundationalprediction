@@ -190,6 +190,7 @@ NAV = """  <header class="site-header">
         <span class="menu" tabindex="0"><span class="menu-label">Accuracy &#9662;</span>
           <span class="drop">
             <a href="./index.html">Next data point (k = 1)</a>
+            <a href="./density-board.html">Density board</a>
             <a href="./horizon-boards.html">Horizon-weighted boards</a>
             <a href="./horizon-weights.html">Horizon weights</a>
             <a href="./methodology.html">Methodology</a>
@@ -612,6 +613,89 @@ def horizon_boards_page(prov):
 """
     return page("Foundational prediction: horizon-weighted boards", body,
                 "Leaderboards scored on forecast leads 1 to 12, weighted for six trading set-ups.")
+
+
+# Density board: only models whose log score is their own predictive density, with no
+# reconstruction from quantiles or draws. laplace and granger; the classical arms (the
+# Gaussian predictive of ARIMA, ETS, Theta and smooth; GARCH-t's Student-t, as a fine
+# Gaussian scale mixture); and the foundation models with a parametric head, scored by
+# that density at the realised value (arm_adapters.NativeDensity).
+DENSITY_MODELS = {   # arm -> (display name, kind, what the density is)
+    "laplace": ("laplace", "ours", "Gaussian mixture over its trunk and leaves"),
+    "learned(e2)": ("granger", "ours", "mixture of frozen and trained laplace"),
+    "Moirai-1.1-R-small(native)": ("Moirai 1.1-R small", "foundation", "Student-t / normal / NB / log-normal mixture"),
+    "Moirai-1.0-R-small(native)": ("Moirai 1.0-R small", "foundation", "Student-t / normal / NB / log-normal mixture"),
+    "Moirai-MoE-small(native)": ("Moirai-MoE small", "foundation", "Student-t / normal / NB / log-normal mixture"),
+    "Lag-Llama(native)": ("Lag-Llama", "foundation", "Student-t"),
+    "Toto-Open-Base-1.0(native)": ("Toto 1.0", "foundation", "Student-t mixture"),
+    "GARCH-t": ("GARCH-t", "classical", "Student-t"),
+    "AutoARIMA": ("AutoARIMA", "classical", "Gaussian"),
+    "AutoETS": ("AutoETS", "classical", "Gaussian"),
+    "AutoTheta": ("AutoTheta", "classical", "Gaussian"),
+    "smooth-AutoMSARIMA": ("smooth MSARIMA", "classical", "Gaussian"),
+}
+_PANEL_SIZE = {"weekly:econ": 2545, "monthly:econ": 5582, "daily:econ": 2042, "m4-hourly:econ": 414, "daily:price": 8685}
+
+
+def density_board_page(prov, vs, cov):
+    secs = []
+    for x in FP_STRATA:
+        st = x["id"]
+        ms = [(m, r) for (s, m), r in vs.items() if s == st and m in DENSITY_MODELS and m != "learned(e2)"]
+        # granger: the run shown on the main board for this panel (scored on its held-out half)
+        run = next((a for a in LAPLACEPP_RUNS.get(st, LAPLACEPP_RUNS["*"]) if (st, a) in vs), None)
+        if run:
+            ms.append(("learned(e2)", vs[(st, run)]))
+        ms.sort(key=lambda t: -float(t[1]["med_dLL"]))
+        if not ms:
+            continue
+        trs = []
+        for m, r in ms:
+            name, kind, what = DENSITY_MODELS[m]
+            w, d, l = int(r["win"]), int(r["draw"]), int(r["loss"])
+            c = cov.get((st, r["model"]))          # granger's row is its shown run
+            cv = f'{float(c["cov_central90"]):.3f}' if c else "&ndash;"
+            n = int(r["n_series"])
+            run = (' <span class="muted small">(held-out half)</span>' if m == "learned(e2)" else
+                   ' <span class="muted small">(running)</span>' if n < 0.95 * _PANEL_SIZE.get(st, n) else "")
+            trs.append(f'<tr><td><span class="dot {kind}"></span>{name}{run}</td>'
+                       f'<td class="small muted" style="white-space:normal">{what}</td>'
+                       f'<td class="num">{n:,}</td><td>{_bar(w, d, l)}</td>'
+                       f'<td class="num">{float(r["med_dLL"]):+.3f}</td>'
+                       f'<td class="num">{float(r["med_crps_ratio"]):.3f}</td><td class="num">{cv}</td></tr>')
+        lc = cov.get((st, "laplace"))
+        trs.append(f'<tr><td><span class="dot ours"></span>laplace (reference)</td>'
+                   f'<td class="small muted">{DENSITY_MODELS["laplace"][2]}</td><td></td><td></td>'
+                   f'<td class="num">0</td><td class="num">1</td>'
+                   f'<td class="num">{float(lc["cov_central90"]):.3f}</td></tr>' if lc else "")
+        secs.append(f"""
+    <h2>{x["kind"]}, {x["freq"]}</h2>
+    <div style="overflow-x:auto"><table class="lb">
+      <thead><tr><th>model</th><th>density</th><th class="num">series</th><th>win / loss</th>
+      <th class="num" title="Median per-series log-score gap in nats; positive beats laplace">&Delta;LL</th>
+      <th class="num" title="Median per-series CRPS ratio to laplace">CRPS</th>
+      <th class="num" title="Central 90% interval coverage, target 0.90">cov<sub>90</sub></th></tr></thead>
+      <tbody>{"".join(trs)}</tbody></table></div>""")
+    body = f"""
+    <h1>Density board</h1>
+    <p class="lede">Only models that state a probability density. Each is scored by its own density at the
+      realised value.</p>
+    <p>Most foundation models return quantiles. On the <a href="index.html">main board</a> their log scores
+      come through a reconstruction from those quantiles, and the reconstruction moves the score. The models
+      here need none. laplace, granger and the classical arms have closed-form predictives. Moirai 1.x,
+      Moirai-MoE, Lag-Llama and Toto 1.0 have parametric output heads, and their log score is that head's
+      density at the realised value. Their quantiles and CRPS come from 300 draws of the same distribution.
+      Every model is paired with laplace on the same series, one step ahead, as on the main board.</p>
+    {"".join(secs)}
+    <div class="legend"><span><span class="dot foundation"></span>foundation model</span>
+      <span><span class="dot classical"></span>classical, refit every step</span>
+      <span><span class="dot ours"></span>laplace and granger</span></div>
+    <p class="foot">GARCH-t's Student-t is scored as a 24-component Gaussian scale mixture, within about
+      0.001 nats of the exact density. Rows marked running have not yet covered the panel.</p>
+    <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
+"""
+    return page("Foundational prediction: density board", body,
+                "One-step leaderboards restricted to models that state a probability density, each scored by its own density.")
 
 
 # Published interviews, newest first: (slug, name, affiliation, date, one-line summary).
@@ -1539,6 +1623,7 @@ def main():
     # gift.html (the GIFT-Eval reconciliation) is not built until the reconciliation exists
     open(os.path.join(OUT, "other-benchmarks.html"), "w").write(other_benchmarks())
     open(os.path.join(OUT, "horizon-boards.html"), "w").write(horizon_boards_page(prov))
+    open(os.path.join(OUT, "density-board.html"), "w").write(density_board_page(prov, vs, cov))
     if INTERVIEWS:
         open(os.path.join(OUT, "interviews.html"), "w").write(interviews_page())
         for slug, name, affil, date, _ in INTERVIEWS:
