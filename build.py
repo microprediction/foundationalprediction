@@ -896,6 +896,9 @@ def leaderboard(prov, written, pages=None, horizons=None):
 def frontier_page(prov):
     f3 = json.load(open(os.path.join(BENCH, "frontier3d.json")))
     n = max((p.get("n_series") or 0) for p in f3["points"])
+    under = f3["meta"].get("below_csp") or []
+    below = (f" Models that score below CSP are left off so the rest can be read: {', '.join(under)}."
+             if under else "")
     body = f"""
     <h1>Performance</h1>
     <p class="lede">One point per model. Drag to rotate, scroll to zoom; the toolbar resets the camera. <a href="https://lnkd.in/p/ebYmNbPA">Discuss</a>.</p>
@@ -906,7 +909,7 @@ def frontier_page(prov):
     <p><b>Across</b> is footprint: weight files for pretrained models, the installed package for the
       others. <b>Depth</b> is the time to forecast after each new observation on one CPU, from the
       <a href="speed.html">speed</a> page. The green planes mark laplace (zero) and granger; the yellow
-      plane marks the conformal baseline, CSP.</p>
+      plane marks the conformal baseline, CSP.{below}</p>
     <div id="frontier3d" style="width:min(1500px, 96vw);position:relative;left:50%;transform:translateX(-50%);min-height:640px;"></div>
     <p id="frontier3d-caption" class="muted small"></p>
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
