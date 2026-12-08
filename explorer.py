@@ -12,9 +12,12 @@ from __future__ import annotations
 
 import collections
 import csv
+import glob
 import json
 import os
 import sys
+
+PART_BYTES = 40_000_000     # each data part file stays well under GitHub's 100 MB limit
 
 TAG_GROUPS = [
     ("Dynamics", ["martingale", "mean-reverting", "momentum"]),
@@ -91,9 +94,25 @@ def export(bench, out_dir, roster_names, aliases=None, suffix="", strata=None):
                  "d": [r[2] for r in rows], "c": [r[3] for r in rows]} for k, rows in P.items()}
         C = {m: {"i": [r[0] for r in rows], "h": [r[1] for r in rows], "n": [r[2] for r in rows]}
              for m, rows in C.items()}
+        # GitHub refuses files over 100 MB: the pairs go into part files of at most
+        # PART_BYTES each (<base>.p0.json, ...), which the page fetches and merges
+        base = os.path.join(out_dir, "data", st.replace(":", "-") + suffix.replace("_", "."))
+        for old in glob.glob(base + ".p*.json"):
+            os.remove(old)
+        parts, cur, size = [], {}, 0
+        for k, v in P.items():
+            n = len(json.dumps(v, separators=(",", ":")))
+            if cur and size + n > PART_BYTES:
+                parts.append(cur); cur, size = {}, 0
+            cur[k] = v; size += n
+        if cur:
+            parts.append(cur)
+        for j, part in enumerate(parts):
+            with open(f"{base}.p{j}.json", "w") as fh:
+                json.dump(part, fh, separators=(",", ":"))
         data = {"stratum": st, "runs": shown_run, "held": held, "series": series, "tags": all_tags, "groups": TAG_GROUPS,
-                "series_tags": stags, "models": models, "pairs": P, "cov": C, "columnar": 1}
-        with open(os.path.join(out_dir, "data", st.replace(":", "-") + suffix.replace("_", ".") + ".json"), "w") as fh:
+                "series_tags": stags, "models": models, "pairs": {}, "parts": len(parts), "cov": C, "columnar": 1}
+        with open(base + ".json", "w") as fh:
             json.dump(data, fh, separators=(",", ":"))
         written.append(st)
     return written
@@ -304,7 +323,15 @@ EXPLORER_JS = r"""
       var k = st + sfx;
       return cache[k] ? Promise.resolve(cache[k]) : fetch('./data/' + st.replace(':', '-') + sfx + '.json')
         .then(function (r) { if (!r.ok) throw new Error(st + ': HTTP ' + r.status); return r.json(); })
-        .then(function (d) { cache[k] = expand(d); return cache[k]; });
+        .then(function (d) {      // the pairs live in part files: fetch and merge them
+          var base = './data/' + st.replace(':', '-') + sfx;
+          var ps = []; for (var j = 0; j < (d.parts || 0); j++) ps.push(fetch(base + '.p' + j + '.json')
+            .then(function (r) { if (!r.ok) throw new Error(st + ' part: HTTP ' + r.status); return r.json(); }));
+          return Promise.all(ps).then(function (parts) {
+            parts.forEach(function (p) { Object.keys(p).forEach(function (key) { d.pairs[key] = p[key]; }); });
+            cache[k] = expand(d); return cache[k];
+          });
+        });
     })).then(function (ds) {
       cache[want] = merge(ds); if (key() === want) apply(cache[want]);
     }).catch(function (e) {

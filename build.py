@@ -1598,8 +1598,10 @@ def gate_by_coverage(vs):
     coverage in any stratum; return the held-back arms with their coverage."""
     global FP_MODELS, EXPLORER_MODELS
     full = {}
+    shown = {x["id"] for x in FP_STRATA}
     for (study, _model), r in vs.items():
-        full[study] = max(full.get(study, 0), int(r["n_series"]))
+        if study in shown:          # a panel the site does not show must not hold a model back
+            full[study] = max(full.get(study, 0), int(r["n_series"]))
     held = {}
     for arm, (_name, kind) in list(FP_MODELS.items()):
         if kind == "ours" or arm not in GATED:
