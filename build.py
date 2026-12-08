@@ -827,6 +827,16 @@ EXPLORER_MODELS = [
     "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t", "smooth-AutoMSARIMA",
 ]
 
+# conformal wrappers on foundation models (skaters conformal_arms.FM_BASES), shown behind the
+# "include conformal wrappers" box; a base joins this list once its wrapper runs land
+CF_FM_BASES = ["Chronos-3-base(q103)"]
+_CF_LABEL = {"roll": "rolling split conformal", "nexcp": "NexCP", "aci": "ACI", "pid": "conformal PID"}
+for _b in CF_FM_BASES:
+    for _w, _lab in _CF_LABEL.items():
+        FP_MODELS[f"{_b}+{_w}"] = (f"{FP_MODELS[_b][0]} + {_lab}", "conformal")
+        FP_LICENSES[f"{_b}+{_w}"] = FP_LICENSES[_b]
+        EXPLORER_MODELS.append(f"{_b}+{_w}")
+
 FP_STRATA = [
     {"id": "weekly:econ", "kind": "Economic", "freq": "Weekly"},
     {"id": "monthly:econ", "kind": "Economic", "freq": "Monthly"},
