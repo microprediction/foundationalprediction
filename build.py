@@ -829,7 +829,7 @@ EXPLORER_MODELS = [
 
 # conformal wrappers on foundation models (skaters conformal_arms.FM_BASES), shown behind the
 # "include conformal wrappers" box; a base joins this list once its wrapper runs land
-CF_FM_BASES = ["Chronos-3-base(q103)"]
+CF_FM_BASES = ["Chronos-3-base(q103)", "TimeH2O-v1(wide)", "Timestral-209M(q21)"]
 _CF_LABEL = {"roll": "rolling split conformal", "nexcp": "NexCP", "aci": "ACI", "pid": "conformal PID"}
 for _b in CF_FM_BASES:
     for _w, _lab in _CF_LABEL.items():
