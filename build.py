@@ -917,9 +917,7 @@ def leaderboard(prov, written, pages=None, horizons=None):
     kinds = {k: v[1] for k, v in FP_MODELS.items()}
     body = f"""
     <h1>Which model for the next data point?</h1>
-    <p class="lede">Probabilistic forecasts scored by log score and CRPS, one step ahead or weighted over
-      leads 1 to 12 for a trading set-up. Every model is paired with a reference model on the same series,
-      across economic, price and hourly panels, with options for density-native models and conformal wrappers.</p>
+    <p class="lede">Select your horizon weights and reference model.</p>
     <div class="picker">
       <span class="lab">Series</span>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px">
