@@ -192,6 +192,7 @@ NAV = """  <header class="site-header">
             <a href="./index.html">Leaderboard</a>
             <a href="./horizon-weights.html">Horizon weights</a>
             <a href="./methodology.html">Methodology and Focus</a>
+            <a href="./reproduction.html">Reproduction</a>
           </span>
         </span>
         <span class="menu" tabindex="0"><span class="menu-label">Performance &#9662;</span>
@@ -528,6 +529,69 @@ OTHER_BENCHMARKS = [
 ]
 
 
+REPRO_STEPS = [
+    ("Get the code",
+     "The pipeline lives in the skaters repository. The newest model arms are on the "
+     "<code>study/nn-orbit</code> branch until they are merged into <code>main</code>.",
+     "git clone https://github.com/microprediction/skaters\ncd skaters\ngit checkout study/nn-orbit"),
+    ("Build the corpus cache",
+     "Once, with network access. Put a free FRED API key in a gitignored <code>.env</code> file. "
+     "The cache is written to <code>benchmarks/preds/_corpus_&lt;panel&gt;.jsonl</code>; the M4 hourly "
+     "set is downloaded from the M4 competition repository.",
+     "echo 'FRED_API_KEY=your-key' > .env\n"
+     "uv venv -p 3.12 .venv-sota && VIRTUAL_ENV=.venv-sota uv pip install -r benchmarks/sota_requirements.lock\n"
+     "PYTHONPATH=src:benchmarks .venv-sota/bin/python benchmarks/build_corpus_cache.py"),
+    ("Make a model's environment",
+     "Each model has its own lock file in <code>benchmarks/</code>, pinned to the versions used here. "
+     "The environment each arm runs in is listed in <code>MODELS</code> in <code>benchmarks/week_study.py</code>.",
+     "uv venv -p 3.12 .venv-chronos3\n"
+     "VIRTUAL_ENV=.venv-chronos3 uv pip install -r benchmarks/chronos3_requirements.lock"),
+    ("Score one model on one panel",
+     "One row per series and step goes to the output file: the realised value, the predictive's mean, "
+     "standard deviation and quantiles, its log density and CRPS. The run resumes where it stopped.",
+     "PYTHONPATH=src:benchmarks ARM_METHODS='Chronos-3-base(q103)' ARM_CORPUS=weekly \\\n"
+     "  PRED_OUT='benchmarks/preds/Chronos-3-base(q103)__weekly.csv' \\\n"
+     "  .venv-chronos3/bin/python benchmarks/run_arm.py"),
+    ("Or run a roster",
+     "The round-robin driver runs many models over many panels in parallel, each in its own environment, "
+     "adding series round by round.",
+     "WEEK_MODELS='laplace,Chronos-3-base(q103),TimeH2O-v1(wide)' WEEK_CORPORA='weekly monthly' \\\n"
+     "  python3 benchmarks/week_study.py"),
+    ("Summarise",
+     "One pass over the per-step store gives every table on this site: paired verdicts against laplace, "
+     "coverage, and with the options below the per-series and per-pair files behind the leaderboard.",
+     "PYTHONPATH=src:benchmarks CANON_PER_SERIES=1 CANON_PAIRS='laplace,Chronos-3-base(q103),TimeH2O-v1(wide)' \\\n"
+     "  .venv-sota/bin/python benchmarks/summarize_canonical.py"),
+    ("Build the site",
+     "This repository turns the summaries into the pages you are reading.",
+     "git clone https://github.com/microprediction/foundationalprediction\ncd foundationalprediction\n"
+     "SKATERS_DIR=../skaters python3 build.py"),
+]
+
+
+def reproduction_page(prov):
+    import html
+    steps = "".join(
+        f'<h2>{i}. {t}</h2><p>{p}</p><pre class="cmd"><code>{html.escape(c)}</code></pre>'
+        for i, (t, p, c) in enumerate(REPRO_STEPS, 1))
+    body = f"""
+    <h1>Reproduction</h1>
+    <p class="lede">Every number on this site comes from one pipeline that anyone can rerun on a laptop CPU.</p>
+    <p>Models run zero-shot on CPU, each at a pinned checkpoint revision stated in its adapter and on its model
+      page. The monthly panel uses the first 5,600 cached series. A full roster takes days on one machine; a
+      single model on one panel takes minutes to hours.</p>
+    {steps}
+    <p class="foot">Protocol details are on the <a href="methodology.html">methodology</a> page. Questions and
+      corrections: <a href="https://github.com/microprediction/skaters/issues">skaters issues</a>.</p>
+    <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']}.</p>
+"""
+    css = """
+    pre.cmd { background: var(--code-bg); padding: 12px 14px; border-radius: 6px; overflow-x: auto; font-size: .88rem; line-height: 1.5; }
+"""
+    return page("Foundational prediction: reproduction", body,
+                "How to rerun the benchmark behind every table on this site, step by step.", extra_css=css)
+
+
 def other_benchmarks():
     rows = "".join(
         f'<tr><td><a href="{url}">{name}</a>'
@@ -829,7 +893,7 @@ EXPLORER_MODELS = [
 
 # conformal wrappers on foundation models (skaters conformal_arms.FM_BASES), shown behind the
 # "include conformal wrappers" box; a base joins this list once its wrapper runs land
-CF_FM_BASES = ["Chronos-3-base(q103)", "TimeH2O-v1(wide)", "Timestral-209M(q21)"]
+CF_FM_BASES = ["Chronos-3-base(q103)", "TimeH2O-v1(wide)", "Timestral-209M(q21)", "Toto2-2.5B(wide)"]
 _CF_LABEL = {"roll": "rolling split conformal", "nexcp": "NexCP", "aci": "ACI", "pid": "conformal PID"}
 for _b in CF_FM_BASES:
     for _w, _lab in _CF_LABEL.items():
@@ -853,7 +917,9 @@ def leaderboard(prov, written, pages=None, horizons=None):
     kinds = {k: v[1] for k, v in FP_MODELS.items()}
     body = f"""
     <h1>Which model for the next data point?</h1>
-    <p class="lede">The next observation, scored alone. Every model paired against a reference on the same series.</p>
+    <p class="lede">Probabilistic forecasts scored by log score and CRPS, one step ahead or weighted over
+      leads 1 to 12 for a trading set-up. Every model is paired with a reference model on the same series,
+      across economic, price and hourly panels, with options for density-native models and conformal wrappers.</p>
     <div class="picker">
       <span class="lab">Series</span>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px">
@@ -1673,6 +1739,7 @@ def main():
         open(os.path.join(OUT, f"model-{spec['slug']}.html"), "w").write(model_page(spec, prov, perf_by, mb, sizes(f3)))
     # gift.html (the GIFT-Eval reconciliation) is not built until the reconciliation exists
     open(os.path.join(OUT, "other-benchmarks.html"), "w").write(other_benchmarks())
+    open(os.path.join(OUT, "reproduction.html"), "w").write(reproduction_page(prov))
     if INTERVIEWS:
         open(os.path.join(OUT, "interviews.html"), "w").write(interviews_page())
         for slug, name, affil, date, _ in INTERVIEWS:

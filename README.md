@@ -9,13 +9,36 @@ cost and footprint measurements of the
 [skaters](https://github.com/microprediction/skaters) repository. Nothing on
 the site is typed by hand.
 
-    SKATERS_DIR=../skaters python build.py
+## Reproduce the results
 
-- `docs/index.html`: the next data point, one table per frequency
-- `docs/methodology.html`: the protocol, the paired test, online baselines, the family split
-- `docs/horizons.html`: per-horizon scores, each step isolated (filling in)
-- `docs/gift.html`: the published GIFT-Eval numbers beside the added columns (filling in)
-- `docs/papers.html`: notes and papers behind the leaderboards
+Every number on the site comes from one pipeline in the skaters repository,
+which runs on a laptop CPU. The full walk-through, with the commands for each
+step, is on the site: [Reproduction](https://foundationalprediction.com/reproduction.html).
+
+```
+git clone https://github.com/microprediction/skaters && cd skaters
+git checkout study/nn-orbit          # newest model arms, until merged into main
+echo 'FRED_API_KEY=your-key' > .env
+uv venv -p 3.12 .venv-sota && VIRTUAL_ENV=.venv-sota uv pip install -r benchmarks/sota_requirements.lock
+PYTHONPATH=src:benchmarks .venv-sota/bin/python benchmarks/build_corpus_cache.py    # corpus, once
+
+# one model on one panel (each model has its own lock file in benchmarks/)
+uv venv -p 3.12 .venv-chronos3 && VIRTUAL_ENV=.venv-chronos3 uv pip install -r benchmarks/chronos3_requirements.lock
+PYTHONPATH=src:benchmarks ARM_METHODS='Chronos-3-base(q103)' ARM_CORPUS=weekly \
+  PRED_OUT='benchmarks/preds/Chronos-3-base(q103)__weekly.csv' .venv-chronos3/bin/python benchmarks/run_arm.py
+
+# the summaries behind every table, then this site
+PYTHONPATH=src:benchmarks .venv-sota/bin/python benchmarks/summarize_canonical.py
+cd ../foundationalprediction && SKATERS_DIR=../skaters python3 build.py
+```
+
+## Pages
+
+- `docs/index.html`: the leaderboard, one step ahead, with horizon-weighted and densities-only views
+- `docs/methodology.html`: methodology and focus
+- `docs/reproduction.html`: how to rerun everything
+- `docs/frontier.html`, `speed.html`, `size.html`: accuracy against cost and footprint
+- `docs/papers.html`, `bibliography.html`: the site's papers and the literature
 
 ## Papers
 
