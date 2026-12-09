@@ -455,6 +455,11 @@ def methodology(prov):
         (<a href="https://arxiv.org/abs/2608.15767">paper</a>).</li>
       <li><b>Toto 2.0</b>: Datadog observability metrics and synthetic series only, no public
         forecasting data (<a href="https://arxiv.org/abs/2605.20119">paper</a>).</li>
+      <li><b>Simons</b>: the published pretraining list names no FRED, FRED-MD or M4 data. Its
+        configuration (added 7 December 2026) gives a knowledge cutoff of October 2026 overall and
+        August 2026 for economics, finance and sales, so its training data can reach into the
+        final months of the weekly and daily test windows
+        (<a href="https://huggingface.co/abel-lab/Simons-297M/blob/main/config.json">config</a>).</li>
       <li><b>Timestral, t0-gamma, TimeH2O, TimesFM, Chronos-Bolt and TiRex</b>: not yet checked against
         these panels.</li>
       <li><b>granger</b>: runs on the weekly, monthly and M4 hourly panels. It is trained on one half
