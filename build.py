@@ -881,22 +881,51 @@ _LAPLACEPP_DEFAULT = ["learned(wswa2)", "learned(swa6)", "learned(swa5)", "learn
 # worse than e3, so the order is per stratum
 LAPLACEPP_RUNS = {"weekly:econ": ["learned(gpswa)"] + _LAPLACEPP_DEFAULT, "*": _LAPLACEPP_DEFAULT}
 
-# the explorer's menu: the strongest size of each family plus the classical and
-# conformal arms. Every pair of these is shipped per series, so the list stays
-# short; the leaderboards above list every arm in FP_MODELS from the summary.
-EXPLORER_MODELS = [
-    "laplace", "learned(e2)",
-    "Timestral-209M(q21)", "t0-gamma(q21)", "TimesFM3(wide)", "TimesFM(wide)", "TiRex(wide)", "Chronos(wide)",
-    "TimeH2O-v1(wide)", "Chronos-2", "Toto2-2.5B(wide)", "Simons-297M(wide)", "iAmTime-base",
-    "ci-proto(wide)", "Hirondel-7M(wide)",
-    "PatchTST-FM-r2(q99)", "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL(q99)", "TS-ICL-v2(q99)", "Kumo-large-reg(q99)",
-    "ChakraTS-OS-10M(q21)", "Chronos-3-base(q103)",
+# Further sizes of families already listed, each fully scored on the four panels.
+# (arm, display name, arm whose licence it shares, model-card URL)
+SIZE_VARIANTS = [
+    ("Chronos-3-small(q103)", "Chronos-3 small", "Chronos-3-base(q103)", "https://huggingface.co/amazon/chronos-3-small"),
+    ("Timestral-123M(q21)", "Timestral-123M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-123M"),
+    ("Timestral-28M(q21)", "Timestral-28M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-28M"),
+    ("Timestral-5M(q21)", "Timestral-5M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-5M"),
+    ("TimeH2O-v1-tiny(wide)", "TimeH2O tiny", "TimeH2O-v1(wide)", "https://huggingface.co/h2oai/timeh2o-v1-tiny"),
+    ("Toto2-1B(wide)", "Toto 2.0 1B", "Toto2-2.5B(wide)", "https://huggingface.co/Datadog/Toto-2.0-1B"),
+    ("Toto2-22m(wide)", "Toto 2.0 22M", "Toto2-2.5B(wide)", "https://huggingface.co/Datadog/Toto-2.0-22m"),
+    ("Toto2-4m(wide)", "Toto 2.0 4M", "Toto2-2.5B(wide)", "https://huggingface.co/Datadog/Toto-2.0-4m"),
+    ("Simons-178M(wide)", "Simons 178M", "Simons-297M(wide)", "https://huggingface.co/abel-lab/Simons-178M"),
+    ("Simons-25M(wide)", "Simons 25M", "Simons-297M(wide)", "https://huggingface.co/abel-lab/Simons-25M"),
+    ("Kumo-small-reg(q99)", "Kumo Tabular small", "Kumo-large-reg(q99)", "https://huggingface.co/nvidia/Kumo-Tabular"),
+]
+for _a, _name, _like, _url in SIZE_VARIANTS:
+    FP_MODELS.setdefault(_a, (_name, FP_MODELS[_like][1]))
+    _l = FP_LICENSES[_like]
+    FP_LICENSES.setdefault(_a, _l[:2] + (_url,) + _l[3:])
+
+# The explorer's reference menu: laplace, granger, CSP, the classical models and the
+# leading foundation models (every conformal-wrapper base among them). Pairs are
+# shipped only where one side is a reference (summarize_canonical CANON_PAIR_REFS),
+# so the data grows with rows x references, not rows squared.
+EXPLORER_REFS = [
+    "laplace", "learned(e2)", "CSP",
+    "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t", "smooth-AutoMSARIMA",
+    "Chronos-2", "Chronos-3-base(q103)", "TimesFM3(wide)", "TiRex(wide)", "Timestral-209M(q21)",
+    "Toto2-2.5B(wide)", "TimeH2O-v1(wide)", "Kumo-large-reg(q99)", "t0-gamma(q21)", "Simons-297M(wide)",
+    "TS-ICL(q99)", "ChakraTS-OS-10M(q21)", "PatchTST-FM-r2(q99)", "Chronos(wide)",
+]
+# The explorer's rows: every reference, every other size of each family, and the
+# models shown only as rows (each scored against the reference chosen).
+EXPLORER_MODELS = EXPLORER_REFS + [
+    "TimesFM(wide)", "iAmTime-base", "ci-proto(wide)", "Hirondel-7M(wide)",
+    "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL-v2(q99)",
     "Lag-Llama(native)", "Toto-Open-Base-1.0(native)",
     "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)", "Moirai-MoE-small(native)",
-    "CSP", "CSP&lap",
-    "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
+    "CSP&lap", "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
-    "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t", "smooth-AutoMSARIMA",
+    "Chronos-3-small(q103)", "Timestral-123M(q21)", "Timestral-28M(q21)", "Timestral-5M(q21)",
+    "TimeH2O-v1-tiny(wide)", "Toto2-1B(wide)", "Toto2-313m(wide)", "Toto2-22m(wide)", "Toto2-4m(wide)",
+    "Simons-178M(wide)", "Simons-60M(wide)", "Simons-25M(wide)", "Kumo-small-reg(q99)",
+    "Kairos-50m(wide)", "Moirai-2.0-small(wide)", "TimeSSM-2.5M(wide)", "TinyCast(wide)", "TiRex-2(wide)",
+    "TTM-R3(wide)", "Yug(wide)", "CITRAS-FM(wide)", "Tabby-Pretrain(q99)",
 ]
 
 # conformal wrappers on foundation models (skaters conformal_arms.FM_BASES), shown behind the
@@ -1716,10 +1745,10 @@ def main():
     shutil.copy(os.path.join(SKATERS, "docs", "assets", "frontier3d.js"), os.path.join(OUT, "frontier3d.js"))
     import explorer
     shown = {x["id"] for x in FP_STRATA}
-    written = explorer.export(BENCH, OUT, EXPLORER_MODELS, aliases={"learned(e2)": LAPLACEPP_RUNS}, strata=shown)
+    written = explorer.export(BENCH, OUT, EXPLORER_MODELS, aliases={"learned(e2)": LAPLACEPP_RUNS}, strata=shown, refs=EXPLORER_REFS)
     horizons = horizon_options()
     for h in horizons:                  # the Horizon menu's data: same strata, lead-weighted scores
-        explorer.export(BENCH, OUT, EXPLORER_MODELS, suffix=f"_hw_{h['key']}", strata=shown)
+        explorer.export(BENCH, OUT, EXPLORER_MODELS, suffix=f"_hw_{h['key']}", strata=shown, refs=EXPLORER_REFS)
     pages = {"laplace": "laplace.html", "learned(e2)": "laplacepp.html"}
     for spec in specs:
         for a, _lab in spec["arms"]:

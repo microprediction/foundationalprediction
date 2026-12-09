@@ -27,7 +27,7 @@ TAG_GROUPS = [
 ]
 
 
-def export(bench, out_dir, roster_names, aliases=None, suffix="", strata=None):
+def export(bench, out_dir, roster_names, aliases=None, suffix="", strata=None, refs=None):
     """Write <out_dir>/data/<stratum>.json; returns the list of strata written.
     aliases: {shown arm: [fallback arms] or {stratum: [...], "*": [...]}} -- on a stratum where the shown arm has
     no rows, the first fallback that has rows is shown under its name (the page
@@ -111,7 +111,8 @@ def export(bench, out_dir, roster_names, aliases=None, suffix="", strata=None):
             with open(f"{base}.p{j}.json", "w") as fh:
                 json.dump(part, fh, separators=(",", ":"))
         data = {"stratum": st, "runs": shown_run, "held": held, "series": series, "tags": all_tags, "groups": TAG_GROUPS,
-                "series_tags": stags, "models": models, "pairs": {}, "parts": len(parts), "cov": C, "columnar": 1}
+                "series_tags": stags, "models": models, "pairs": {}, "parts": len(parts), "cov": C, "columnar": 1,
+                "refs": [m for m in models if refs is None or m in refs]}
         with open(base + ".json", "w") as fh:
             json.dump(data, fh, separators=(",", ":"))
         written.append(st)
@@ -296,7 +297,8 @@ EXPLORER_JS = r"""
   }
   function chips(d) {
     if (!shown(state.ref)) state.ref = 'laplace';
-    document.getElementById('ex-ref').innerHTML = d.models.filter(shown).map(function (m) {
+    if (d.refs && d.refs.indexOf(state.ref) < 0) state.ref = 'laplace';
+    document.getElementById('ex-ref').innerHTML = d.models.filter(function (m) { return shown(m) && (!d.refs || d.refs.indexOf(m) >= 0); }).map(function (m) {
       return '<option value="' + m + '"' + (m === state.ref ? ' selected' : '') + '>' + name(m) + '</option>'; }).join('');
     document.getElementById('ex-tags').innerHTML = groupsShown(d).map(function (g) {
       return '<div class="chipgroup"><span class="glabel">' + g[0] + '</span>' + g[1].map(function (t) {
