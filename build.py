@@ -794,6 +794,9 @@ FP_MODELS = {
     "vovk-hist": ("Vovk histogram predictive system", "conformal"),
     # density-native foundation models (scored by their own output density)
     "Lag-Llama(native)": ("Lag-Llama", "foundation"),
+    "Moirai-1.0-R-small(native)": ("Moirai 1.0 small", "foundation"),
+    "Moirai-1.1-R-small(native)": ("Moirai 1.1 small", "foundation"),
+    "Moirai-MoE-small(native)": ("Moirai-MoE small", "foundation"),
     "Toto-Open-Base-1.0(native)": ("Toto 1.0", "foundation"),
 }
 _CONFORMAL_WRAPPER_LIC = {
@@ -862,6 +865,7 @@ FP_LICENSES = {
     "vovk-hist": ("MIT", "open", "https://github.com/microprediction/skaters/blob/main/LICENSE",
                   "MIT (skaters implementation of Vovk's histogram predictive system): commercial use allowed"),
     "Lag-Llama(native)": _APACHE[:2] + ("https://huggingface.co/time-series-foundation-models/Lag-Llama",) + _APACHE[3:],
+    **{_m: ("CC BY-NC 4.0", "noncommercial", _u, "Creative Commons Attribution-NonCommercial 4.0: non-commercial use only") for _m, _u in [("Moirai-1.0-R-small(native)", "https://huggingface.co/Salesforce/moirai-1.0-R-small"), ("Moirai-1.1-R-small(native)", "https://huggingface.co/Salesforce/moirai-1.1-R-small"), ("Moirai-MoE-small(native)", "https://huggingface.co/Salesforce/moirai-moe-1.0-R-small")]},
     "Toto-Open-Base-1.0(native)": _APACHE[:2] + ("https://huggingface.co/Datadog/Toto-Open-Base-1.0",) + _APACHE[3:],
 }
 # laplace++ runs in priority order: the most-trained run scored on a stratum is shown
@@ -885,6 +889,7 @@ EXPLORER_MODELS = [
     "PatchTST-FM-r2(q99)", "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL(q99)", "Kumo-large-reg(q99)",
     "ChakraTS-OS-10M(q21)", "Chronos-3-base(q103)",
     "Lag-Llama(native)", "Toto-Open-Base-1.0(native)",
+    "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)", "Moirai-MoE-small(native)",
     "CSP", "CSP&lap",
     "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
@@ -893,7 +898,7 @@ EXPLORER_MODELS = [
 
 # conformal wrappers on foundation models (skaters conformal_arms.FM_BASES), shown behind the
 # "include conformal wrappers" box; a base joins this list once its wrapper runs land
-CF_FM_BASES = ["Chronos-3-base(q103)", "TimeH2O-v1(wide)", "Timestral-209M(q21)", "Toto2-2.5B(wide)"]
+CF_FM_BASES = ["Chronos-3-base(q103)", "TimeH2O-v1(wide)", "Timestral-209M(q21)", "Toto2-2.5B(wide)", "Chronos-2"]
 _CF_LABEL = {"roll": "rolling split conformal", "nexcp": "NexCP", "aci": "ACI", "pid": "conformal PID"}
 for _b in CF_FM_BASES:
     for _w, _lab in _CF_LABEL.items():
