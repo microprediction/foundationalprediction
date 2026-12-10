@@ -890,6 +890,9 @@ LAPLACEPP_RUNS = {"weekly:econ": ["learned(gpswa)"] + _LAPLACEPP_DEFAULT, "*": _
 # (arm, display name, arm whose licence it shares, model-card URL)
 SIZE_VARIANTS = [
     ("Chronos-3-small(q103)", "Chronos-3 small", "Chronos-3-base(q103)", "https://huggingface.co/amazon/chronos-3-small"),
+    ("Chronos-3-large(q103)", "Chronos-3 large", "Chronos-3-base(q103)", "https://huggingface.co/amazon/chronos-3-large"),
+    ("Chronos-3-mini(q103)", "Chronos-3 mini", "Chronos-3-base(q103)", "https://huggingface.co/amazon/chronos-3-mini"),
+    ("Chronos-3-tiny(q103)", "Chronos-3 tiny", "Chronos-3-base(q103)", "https://huggingface.co/amazon/chronos-3-tiny"),
     ("Timestral-123M(q21)", "Timestral-123M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-123M"),
     ("Timestral-28M(q21)", "Timestral-28M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-28M"),
     ("Timestral-5M(q21)", "Timestral-5M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-5M"),
@@ -926,7 +929,7 @@ EXPLORER_MODELS = EXPLORER_REFS + [
     "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)", "Moirai-MoE-small(native)",
     "CSP&lap", "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
-    "Chronos-3-small(q103)", "Timestral-123M(q21)", "Timestral-28M(q21)", "Timestral-5M(q21)",
+    "Chronos-3-small(q103)", "Chronos-3-large(q103)", "Chronos-3-mini(q103)", "Chronos-3-tiny(q103)", "Timestral-123M(q21)", "Timestral-28M(q21)", "Timestral-5M(q21)",
     "TimeH2O-v1-tiny(wide)", "Toto2-1B(wide)", "Toto2-313m(wide)", "Toto2-22m(wide)", "Toto2-4m(wide)",
     "Simons-178M(wide)", "Simons-60M(wide)", "Simons-25M(wide)", "Kumo-small-reg(q99)",
     "Kairos-50m(wide)", "Moirai-2.0-small(wide)", "TimeSSM-2.5M(wide)", "TinyCast(wide)", "TiRex-2(wide)",
