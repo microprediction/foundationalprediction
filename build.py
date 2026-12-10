@@ -531,6 +531,11 @@ OTHER_BENCHMARKS = [
     ("Foundation time series arena", "Nixtla",
      "https://github.com/Nixtla/nixtla/tree/main/experiments/foundation-time-series-arena#results", "",
      "A comparison of time-series foundation models with statistical baselines."),
+    # TS-Arena opened 2026-12-10.
+    ("TS-Arena", "Paderborn University", "https://ts-arena.live/", "https://github.com/DAG-UPB/ts-arena",
+     "A live benchmark on energy series at 15-minute and hourly frequency, a day and a week ahead. "
+     "Forecasts are registered before the values they predict exist, which rules out test-set "
+     "leakage. It scores by MASE and ranks models by pairwise error ratios."),
 ]
 
 
