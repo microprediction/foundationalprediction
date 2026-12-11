@@ -212,6 +212,9 @@ NAV = """  <header class="site-header">
           <span class="drop">
             <a href="./papers.html">This site's papers</a>
             <a href="./bibliography.html">Bibliography</a>
+            <span class="drop-head">Paper stream</span>
+            <a href="./literature.html">Recent literature</a>
+            <a href="https://paper.stream/d/">Where to send a paper</a>
           </span>
         </span>
         <a href="https://github.com/microprediction/foundationalprediction">GitHub</a>
@@ -1735,6 +1738,24 @@ def gate_by_coverage(vs):
     return held
 
 
+
+# Recent literature: papers close to this site's subject, live from paper.stream's widget, which picks them by
+# these terms and rates them; the Papers menu's "Paper stream" group links here and to paper.stream's destinations.
+LITERATURE_WORDS = "time series foundation models, time series forecasting, zero-shot forecasting, probabilistic forecasting, forecast evaluation, pretrained forecasting models, online forecasting, conformal prediction, benchmark"
+
+
+def literature_page():
+    body = f"""    <h1>Recent literature</h1>
+    <p>Recent papers close to what this site measures: foundation models for time series, and how forecasts are
+    evaluated. Chosen and rated by <a href="https://paper.stream/about/rankings/">paper.stream</a>, and refreshed as
+    new papers arrive.</p>
+    <p>The arXiv papers in this site's <a href="./bibliography.html">bibliography</a> are on paper.stream too, where
+    each can be read, edited and given a destination journal.</p>
+    <div data-paperstream="{LITERATURE_WORDS}" data-n="10" data-days="90"></div>
+    <script type="module" src="https://paper.stream/web/widget.js"></script>"""
+    return page("Foundational prediction: recent literature", body,
+                "Recent papers on time series foundation models and forecast evaluation, from paper.stream.")
+
 def main():
     vs, cov, warm, mb, perf_meta, f3_meta = load()
     held = gate_by_coverage(vs)
@@ -1789,6 +1810,7 @@ def main():
             open(os.path.join(OUT, f"interview-{slug}.html"), "w").write(interview_page(slug, name, affil, date))
     open(os.path.join(OUT, "papers.html"), "w").write(papers_page(prov))
     open(os.path.join(OUT, "bibliography.html"), "w").write(bibliography_page(prov, specs))
+    open(os.path.join(OUT, "literature.html"), "w").write(literature_page())
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     json.dump(prov, open(os.path.join(OUT, "provenance.json"), "w"), indent=1)
     print(f"[build] docs/ written from skaters {prov['skaters_commit']}")
