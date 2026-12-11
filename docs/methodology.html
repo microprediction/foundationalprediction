@@ -251,6 +251,9 @@
         August 2026 for economics, finance and sales, so its training data can reach into the
         final months of the weekly and daily test windows
         (<a href="https://huggingface.co/abel-lab/Simons-297M/blob/main/config.json">config</a>).</li>
+      <li><b>Fluxa</b>: its released configs give nonzero training weight to <code>m4_hourly</code>
+        and <code>m4_daily</code>, so its hourly row may measure recall; no FRED dataset is named
+        (<a href="https://huggingface.co/aira-holding/Fluxa-30K/blob/main/config.json">config</a>).</li>
       <li><b>Timestral, t0-gamma, TimeH2O, TimesFM, Chronos-Bolt and TiRex</b>: not yet checked against
         these panels.</li>
       <li><b>granger</b>: runs on the weekly, monthly and M4 hourly panels. It is trained on one half

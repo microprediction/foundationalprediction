@@ -463,6 +463,9 @@ def methodology(prov):
         August 2026 for economics, finance and sales, so its training data can reach into the
         final months of the weekly and daily test windows
         (<a href="https://huggingface.co/abel-lab/Simons-297M/blob/main/config.json">config</a>).</li>
+      <li><b>Fluxa</b>: its released configs give nonzero training weight to <code>m4_hourly</code>
+        and <code>m4_daily</code>, so its hourly row may measure recall; no FRED dataset is named
+        (<a href="https://huggingface.co/aira-holding/Fluxa-30K/blob/main/config.json">config</a>).</li>
       <li><b>Timestral, t0-gamma, TimeH2O, TimesFM, Chronos-Bolt and TiRex</b>: not yet checked against
         these panels.</li>
       <li><b>granger</b>: runs on the weekly, monthly and M4 hourly panels. It is trained on one half
@@ -788,6 +791,8 @@ FP_MODELS = {
     "Tabby-Pretrain(q99)": ("Tabby-Pretrain", "foundation"), "Yug(wide)": ("Yug", "foundation"),
     "CITRAS-FM(wide)": ("CITRAS-FM", "foundation"), "TS-ICL(q99)": ("TS-ICL", "foundation"),
     "TS-ICL-v2(q99)": ("TS-ICL v2", "foundation"),
+    "Fluxa-30K(wide)": ("Fluxa-30K", "foundation"), "Fluxa-6K(wide)": ("Fluxa-6K", "foundation"),
+    "Fluxa-30K-QAT(wide)": ("Fluxa-30K (QAT)", "foundation"), "Fluxa-6K-QAT(wide)": ("Fluxa-6K (QAT)", "foundation"),
     "Kairos-50m(wide)": ("Kairos 50M", "foundation"), "Timer-S1(wide)": ("Timer-S1", "foundation"),
     "Kumo-large-reg(q99)": ("Kumo Tabular large", "foundation"),
     # December 2026 (skaters PR #418, from yhatlabs): native 21 levels. The licence asks
@@ -870,6 +875,8 @@ FP_LICENSES = {
                     "TS-ICL licence (other): non-commercial use, see the model card"),
     "TS-ICL-v2(q99)": ("Non-commercial", "noncommercial", "https://huggingface.co/taharnbl/TS-ICL",
                        "EDF TS-ICL Non-Commercial License: non-commercial use, see the model card"),
+    **{_m: _APACHE[:2] + (f"https://huggingface.co/aira-holding/Fluxa-{_s}",) + _APACHE[3:]
+       for _m, _s in [("Fluxa-30K(wide)", "30K"), ("Fluxa-6K(wide)", "6K"), ("Fluxa-30K-QAT(wide)", "30K"), ("Fluxa-6K-QAT(wide)", "6K")]},
     "Kairos-50m(wide)": _APACHE[:2] + ("https://huggingface.co/mldi-lab/Kairos_50m",) + _APACHE[3:],
     "Timer-S1(wide)": _APACHE[:2] + ("https://huggingface.co/bytedance-research/Timer-S1",) + _APACHE[3:],
     "Kumo-large-reg(q99)": ("OpenMDW-1.1", "open", "https://huggingface.co/nvidia/Kumo-Tabular",
@@ -936,7 +943,7 @@ EXPLORER_REFS = [
 # The explorer's rows: every reference, every other size of each family, and the
 # models shown only as rows (each scored against the reference chosen).
 EXPLORER_MODELS = EXPLORER_REFS + [
-    "TS-ICL-v2(q99)",
+    "TS-ICL-v2(q99)", "Fluxa-30K(wide)", "Fluxa-6K(wide)", "Fluxa-30K-QAT(wide)", "Fluxa-6K-QAT(wide)",
     "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)",
     "CSP&lap", "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
