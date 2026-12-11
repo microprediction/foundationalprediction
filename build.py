@@ -917,31 +917,32 @@ for _a, _name, _like, _url in SIZE_VARIANTS:
     _l = FP_LICENSES[_like]
     FP_LICENSES.setdefault(_a, _l[:2] + (_url,) + _l[3:])
 
-# The explorer's reference menu: laplace, granger, CSP, the classical models and the
-# leading foundation models (every conformal-wrapper base among them). Pairs are
-# shipped only where one side is a reference (summarize_canonical CANON_PAIR_REFS),
-# so the data grows with rows x references, not rows squared.
+# The explorer's reference menu: laplace, granger, CSP, the classical models and one
+# model per family with a page in the Models menu (its flagship size). Pairs are shipped
+# only where one side is a reference (summarize_canonical CANON_PAIR_REFS), and a
+# conformal wrapper only with its base and laplace, so the data grows with rows x
+# references, not rows squared.
 EXPLORER_REFS = [
     "laplace", "learned(e2)", "CSP",
     "AutoARIMA", "AutoETS", "AutoTheta", "GARCH-t", "smooth-AutoMSARIMA",
     "Chronos-2", "Chronos-3-base(q103)", "TimesFM3(wide)", "TiRex(wide)", "Timestral-209M(q21)",
     "Toto2-2.5B(wide)", "TimeH2O-v1(wide)", "Kumo-large-reg(q99)", "t0-gamma(q21)", "Simons-297M(wide)",
     "TS-ICL(q99)", "ChakraTS-OS-10M(q21)", "PatchTST-FM-r2(q99)", "Chronos(wide)",
+    "TimesFM(wide)", "iAmTime-base", "ci-proto(wide)", "Hirondel-7M(wide)", "Timer-S1(wide)",
+    "Tafsut-base(wide)", "Lag-Llama(native)", "Toto-Open-Base-1.0(native)", "Moirai-MoE-small(native)",
+    "Kairos-50m(wide)", "Moirai-2.0-small(wide)", "TimeSSM-2.5M(wide)", "TinyCast(wide)", "TiRex-2(wide)",
+    "TTM-R3(wide)", "Yug(wide)", "CITRAS-FM(wide)", "Tabby-Pretrain(q99)",
 ]
 # The explorer's rows: every reference, every other size of each family, and the
 # models shown only as rows (each scored against the reference chosen).
 EXPLORER_MODELS = EXPLORER_REFS + [
-    "TimesFM(wide)", "iAmTime-base", "ci-proto(wide)", "Hirondel-7M(wide)",
-    "Timer-S1(wide)", "Tafsut-base(wide)", "TS-ICL-v2(q99)",
-    "Lag-Llama(native)", "Toto-Open-Base-1.0(native)",
-    "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)", "Moirai-MoE-small(native)",
+    "TS-ICL-v2(q99)",
+    "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)",
     "CSP&lap", "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
     "Chronos-3-small(q103)", "Chronos-3-large(q103)", "Chronos-3-mini(q103)", "Chronos-3-tiny(q103)", "Timestral-123M(q21)", "Timestral-28M(q21)", "Timestral-5M(q21)",
     "TimeH2O-v1-tiny(wide)", "Toto2-1B(wide)", "Toto2-313m(wide)", "Toto2-22m(wide)", "Toto2-4m(wide)",
     "Simons-178M(wide)", "Simons-60M(wide)", "Simons-25M(wide)", "Kumo-small-reg(q99)",
-    "Kairos-50m(wide)", "Moirai-2.0-small(wide)", "TimeSSM-2.5M(wide)", "TinyCast(wide)", "TiRex-2(wide)",
-    "TTM-R3(wide)", "Yug(wide)", "CITRAS-FM(wide)", "Tabby-Pretrain(q99)",
 ]
 
 # conformal wrappers on foundation models (skaters conformal_arms.FM_BASES), shown behind the
