@@ -214,7 +214,7 @@ NAV = """  <header class="site-header">
             <a href="./bibliography.html">Bibliography</a>
             <span class="drop-head">Paper stream</span>
             <a href="./literature.html">Recent literature</a>
-            <a href="https://paper.stream/d/">Where to send a paper</a>
+            <a href="https://paper.stream/submit/">Submit a paper</a>
           </span>
         </span>
         <a href="https://github.com/microprediction/foundationalprediction">GitHub</a>
@@ -1754,8 +1754,6 @@ def literature_page():
     <p>Recent papers close to what this site measures: foundation models for time series, and how forecasts are
     evaluated. Chosen and rated by <a href="https://paper.stream/about/rankings/">paper.stream</a>, and refreshed as
     new papers arrive.</p>
-    <p>The arXiv papers in this site's <a href="./bibliography.html">bibliography</a> are listed on paper.stream
-    too, in full where their licence allows it.</p>
     <div data-paperstream="{LITERATURE_WORDS}" data-n="10" data-days="90"></div>
     <script type="module" src="https://paper.stream/web/widget.js"></script>"""
     return page("Foundational prediction: recent literature", body,
