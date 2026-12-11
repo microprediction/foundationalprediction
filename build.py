@@ -1136,7 +1136,10 @@ def _fmt_ms_plain(ms):
 
 
 def speed_page(prov, perf, perf_meta):
-    rows = perf["rows"]
+    # rows timed through the study adapter carry the arm: show its leaderboard name, and
+    # leave out arms the leaderboard does not list (timing-only helpers such as a point model)
+    rows = [dict(r, model=FP_MODELS[r["arm"]][0]) if r.get("arm") else r
+            for r in perf["rows"] if not r.get("arm") or r["arm"] in FP_MODELS]
     models = []
     for r in rows:
         if r["model"] not in models:
