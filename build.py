@@ -1785,6 +1785,16 @@ def main():
     for spec in specs:
         for a, _lab in spec["arms"]:
             pages.setdefault(a, f"model-{spec['slug']}.html")
+    # rows the model pages do not list link to their family's page: a further size goes to
+    # the page of the arm it shares a licence with, a conformal wrapper to its base model's page
+    like = {a: base for a, _n, base, _u in SIZE_VARIANTS}
+    like.update({"TS-ICL-v2(q99)": "TS-ICL(q99)"})
+    for m in EXPLORER_MODELS:
+        if m not in pages:
+            base = m.split("+")[0] if "+" in m else m
+            base = like.get(base, base)
+            if base in pages:
+                pages[m] = pages[base]
     open(os.path.join(OUT, "index.html"), "w").write(leaderboard(prov, written, pages, horizons))
     open(os.path.join(OUT, "frontier.html"), "w").write(frontier_page(prov))
     perf = json.load(open(os.path.join(BENCH, "perf_results.json")))
