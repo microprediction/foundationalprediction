@@ -791,6 +791,7 @@ FP_MODELS = {
     "Tabby-Pretrain(q99)": ("Tabby-Pretrain", "foundation"), "Yug(wide)": ("Yug", "foundation"),
     "CITRAS-FM(wide)": ("CITRAS-FM", "foundation"), "TS-ICL(q99)": ("TS-ICL", "foundation"),
     "TS-ICL-v2(q99)": ("TS-ICL v2", "foundation"),
+    "Fit2Mix~lap": ("Fit2Mix + laplace", "foundation"),
     "Fluxa-30K(wide)": ("Fluxa-30K", "foundation"), "Fluxa-6K(wide)": ("Fluxa-6K", "foundation"),
     "Fluxa-30K-QAT(wide)": ("Fluxa-30K (QAT)", "foundation"), "Fluxa-6K-QAT(wide)": ("Fluxa-6K (QAT)", "foundation"),
     "Kairos-50m(wide)": ("Kairos 50M", "foundation"), "Timer-S1(wide)": ("Timer-S1", "foundation"),
@@ -875,6 +876,7 @@ FP_LICENSES = {
                     "TS-ICL licence (other): non-commercial use, see the model card"),
     "TS-ICL-v2(q99)": ("Non-commercial", "noncommercial", "https://huggingface.co/taharnbl/TS-ICL",
                        "EDF TS-ICL Non-Commercial License: non-commercial use, see the model card"),
+    "Fit2Mix~lap": ("MIT", "open", "https://github.com/Oryxo/Fit2Mix", "MIT licence: code and weights"),
     **{_m: _APACHE[:2] + (f"https://huggingface.co/aira-holding/Fluxa-{_s}",) + _APACHE[3:]
        for _m, _s in [("Fluxa-30K(wide)", "30K"), ("Fluxa-6K(wide)", "6K"), ("Fluxa-30K-QAT(wide)", "30K"), ("Fluxa-6K-QAT(wide)", "6K")]},
     "Kairos-50m(wide)": _APACHE[:2] + ("https://huggingface.co/mldi-lab/Kairos_50m",) + _APACHE[3:],
@@ -943,7 +945,7 @@ EXPLORER_REFS = [
 # The explorer's rows: every reference, every other size of each family, and the
 # models shown only as rows (each scored against the reference chosen).
 EXPLORER_MODELS = EXPLORER_REFS + [
-    "TS-ICL-v2(q99)", "Fluxa-30K(wide)", "Fluxa-6K(wide)", "Fluxa-30K-QAT(wide)", "Fluxa-6K-QAT(wide)",
+    "TS-ICL-v2(q99)", "Fit2Mix~lap", "Fluxa-30K(wide)", "Fluxa-6K(wide)", "Fluxa-30K-QAT(wide)", "Fluxa-6K-QAT(wide)",
     "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)",
     "CSP&lap", "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
@@ -1666,9 +1668,6 @@ NOT_EVALUATED = [
     dict(name="Mantis 2", vendor="", issue=9, checked="2026-12-07",
          link="https://arxiv.org/abs/2611.16935",
          reason="Built for infectious-disease series. The panels here are economic and price series, so a score would need a disease panel."),
-    dict(name="Fit2Mix", vendor="ICT, Chinese Academy of Sciences", issue=47, checked="2026-12-07",
-         link="https://arxiv.org/abs/2612.04974",
-         reason="Point forecasts only. The leaderboard scores predictive distributions by log score."),
     dict(name="GRAIN", vendor="", issue=52, checked="2026-12-07",
          link="https://arxiv.org/abs/2612.05032",
          reason="A yearly-series specialist. The panels have no yearly frequency."),
