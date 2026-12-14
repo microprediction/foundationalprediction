@@ -166,16 +166,18 @@
     <p>Every model forecasts the next change from the 128 changes before it, rolling over the last 64
       steps of each series, and every forecast becomes a full predictive density scored by log
       likelihood and CRPS at the realised value. laplace sees the whole history up to each step and the
-      classical models its last 750 observations. Pretrained models run zero-shot, each in its own environment and at a pinned
+      classical models a window that starts at their last 750 observations and grows through the test steps. Pretrained models run zero-shot, each in its own environment and at a pinned
       checkpoint, on CPU, and receive the same 128 changes as their context. Feeding them levels
-      instead has been checked for TimeH2O and Chronos-2 and is reported as separate
-      <code>(levels)</code> arms; it does not change the picture on the economic panels.</p>
+      instead has been run for TimeH2O and Chronos-2 as separate <code>(levels)</code> arms, which are
+      not on the tables; for Chronos-2, levels score lower than changes on the weekly, monthly and daily
+      economic panels.</p>
     <p>Quantile outputs become densities by a stated reconstruction. A model is scored on its native
-      levels where it emits more than nine (21 for Timestral, t0-gamma, Chronos-2 and ChakraTS-OS; 99 for
-      PatchTST-FM, TS-ICL and Kumo), and through the generous bandwidth
+      levels where it emits more than nine (21 for Timestral, t0-gamma, Chronos-2, ChakraTS-OS and iAmTime;
+      99 for PatchTST-FM, TS-ICL, Tabby and Kumo; 103 for Chronos-3), and through the generous bandwidth
       when it emits nine deciles, because a tight reconstruction of nine deciles manufactures about half
-      a nat of apparent deficit. Models that emit sample paths are not on the tables: their
-      reconstructed densities carry sampling noise the quantile models do not.</p>
+      a nat of apparent deficit. Two models on the tables build their output from samples: Yug's nine
+      quantiles come from 100 sampled trajectories, and CSP's predictive from 256 pool draws. Their
+      scores carry sampling noise that native quantile outputs do not.</p>
     <p>Some models state a density outright, and need no reconstruction: laplace and granger, the
       classical models (Gaussian, and GARCH-t's Student-t), and foundation models with a parametric
       output head (Moirai 1.x and Moirai-MoE, Lag-Llama, Toto 1.0). These are scored by their own density
@@ -188,8 +190,10 @@
       weighted score is paired with laplace's series by series, as above. CRPS and coverage are weighted
       the same way.</p>
     <p>The foundation models make one 12-step request per origin, and every lead is read from it.
-      laplace is run separately for each lead. These views use the first 200 series of each panel.
-      For set-ups that put material weight past lead 12 (daily equity at 30 bp, hourly crypto), the first
+      laplace is run separately for each lead. These views cover eight models (laplace, AutoARIMA,
+      AutoETS, smooth, Chronos-2, TiRex, Timestral-209M and TimeH2O) on the first 200 series of each
+      panel, fewer after the distinct-values rule below (49 on daily prices).
+      For set-ups that put material weight past lead 12 (for example daily equity at 30 bp, hourly crypto), the first
       twelve leads are renormalised, so early leads are overweighted. Adjacent leads overlap, which
       makes the per-series test's win and loss counts approximate there.</p>
     <p>A series is left out when its outcomes over the test window take fewer than three distinct
@@ -198,22 +202,24 @@
       the realised values, so it is the same for every model.</p>
     <h2>Pairing and the test</h2>
     <p>Every pair of models is compared on identical series and windows. The default reference is
-      laplace, the training-free online model. The Reference menu offers any model on the board, since
-      the per-series test is precomputed for every pair.</p>
+      laplace, the training-free online model. The Reference menu offers one model per family (the
+      family's page in the Models menu), plus laplace, granger, CSP and the classical models; the
+      per-series test is precomputed for every row against each of these. Further sizes and conformal
+      wrappers cannot be the reference, and a wrapper is paired only with its base model and laplace.</p>
     <p>Per series, the mean log-score differential is tested by Diebold&ndash;Mariano with a
-      Newey&ndash;West standard error. A win or a loss is a difference beyond 1.96 standard errors, and
+      Newey&ndash;West standard error, after flooring each log score at &minus;20 nats. A win or a loss is a difference beyond 1.96 standard errors, and
       the rest are draws. A draw means the window cannot separate the two models, so the median gap is
       the better measure of size.</p>
     <h2>Baselines that keep learning</h2>
     <p>The classical baselines in published suites are fit once at the window origin and never updated.
       Here every baseline is online: it sees every observation before it forecasts the next. The gap
       between foundation models and classical methods shown here is therefore the gap a practitioner
-      running a stream would see. AutoETS, AutoTheta, GARCH-t and the smooth package's models are refit
-      at every step on the trailing 750 observations. AutoARIMA chooses its order once, on the history
-      before the test window, and re-estimates its coefficients at every step on the same trailing
-      window.</p>
+      running a stream would see. AutoETS, AutoTheta and the smooth package's models are refit at every
+      step on a window that starts with 750 observations and grows by one each step. GARCH-t is refit at
+      every step on the trailing 750. AutoARIMA chooses its order once, on the history before the test
+      window, and re-estimates its coefficients at every step on the growing window.</p>
     <h2>Trained models</h2>
-    <p>granger is the one trained model here. It is trained on half of each panel, split by series
+    <p>granger is the one trained model here. It is trained on half of each panel it runs on, split by series
       family, and every number shown for it is on the other half. Training data added from outside the
       panel is never one of the held-out series. How it is built and what it guarantees are on the
       <a href="laplacepp.html">granger</a> page.</p>
@@ -256,9 +262,10 @@
       <li><b>Fluxa</b>: its released configs give nonzero training weight to <code>m4_hourly</code>
         and <code>m4_daily</code>, so its hourly row may measure recall; no FRED dataset is named
         (<a href="https://huggingface.co/aira-holding/Fluxa-30K/blob/main/config.json">config</a>).</li>
-      <li><b>Timestral, t0-gamma, TimeH2O, TimesFM, Chronos-Bolt and TiRex</b>: not yet checked against
-        these panels.</li>
-      <li><b>granger</b>: runs on the weekly, monthly and M4 hourly panels. It is trained on one half
+      <li><b>Moirai 1.x and Moirai-MoE</b>: pretrained on LOTSA, which includes M4 and the Monash
+        archive's <code>fred_md</code>.</li>
+      <li>The other models on the tables have not yet been checked against these panels.</li>
+      <li><b>granger</b>: the tables show its weekly and monthly runs. It is trained on one half
         of each, split by series family, and scored on the other; the weekly run also trained on
         GIFT-Eval's weekly pretraining series (NN5, road and web traffic), none of them in the panels.</li>
     </ul>

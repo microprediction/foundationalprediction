@@ -376,16 +376,18 @@ def methodology(prov):
     <p>Every model forecasts the next change from the 128 changes before it, rolling over the last 64
       steps of each series, and every forecast becomes a full predictive density scored by log
       likelihood and CRPS at the realised value. laplace sees the whole history up to each step and the
-      classical models its last 750 observations. Pretrained models run zero-shot, each in its own environment and at a pinned
+      classical models a window that starts at their last 750 observations and grows through the test steps. Pretrained models run zero-shot, each in its own environment and at a pinned
       checkpoint, on CPU, and receive the same 128 changes as their context. Feeding them levels
-      instead has been checked for TimeH2O and Chronos-2 and is reported as separate
-      <code>(levels)</code> arms; it does not change the picture on the economic panels.</p>
+      instead has been run for TimeH2O and Chronos-2 as separate <code>(levels)</code> arms, which are
+      not on the tables; for Chronos-2, levels score lower than changes on the weekly, monthly and daily
+      economic panels.</p>
     <p>Quantile outputs become densities by a stated reconstruction. A model is scored on its native
-      levels where it emits more than nine (21 for Timestral, t0-gamma, Chronos-2 and ChakraTS-OS; 99 for
-      PatchTST-FM, TS-ICL and Kumo), and through the generous bandwidth
+      levels where it emits more than nine (21 for Timestral, t0-gamma, Chronos-2, ChakraTS-OS and iAmTime;
+      99 for PatchTST-FM, TS-ICL, Tabby and Kumo; 103 for Chronos-3), and through the generous bandwidth
       when it emits nine deciles, because a tight reconstruction of nine deciles manufactures about half
-      a nat of apparent deficit. Models that emit sample paths are not on the tables: their
-      reconstructed densities carry sampling noise the quantile models do not.</p>
+      a nat of apparent deficit. Two models on the tables build their output from samples: Yug's nine
+      quantiles come from 100 sampled trajectories, and CSP's predictive from 256 pool draws. Their
+      scores carry sampling noise that native quantile outputs do not.</p>
     <p>Some models state a density outright, and need no reconstruction: laplace and granger, the
       classical models (Gaussian, and GARCH-t's Student-t), and foundation models with a parametric
       output head (Moirai 1.x and Moirai-MoE, Lag-Llama, Toto 1.0). These are scored by their own density
@@ -398,8 +400,10 @@ def methodology(prov):
       weighted score is paired with laplace's series by series, as above. CRPS and coverage are weighted
       the same way.</p>
     <p>The foundation models make one 12-step request per origin, and every lead is read from it.
-      laplace is run separately for each lead. These views use the first 200 series of each panel.
-      For set-ups that put material weight past lead 12 (daily equity at 30 bp, hourly crypto), the first
+      laplace is run separately for each lead. These views cover eight models (laplace, AutoARIMA,
+      AutoETS, smooth, Chronos-2, TiRex, Timestral-209M and TimeH2O) on the first 200 series of each
+      panel, fewer after the distinct-values rule below (49 on daily prices).
+      For set-ups that put material weight past lead 12 (for example daily equity at 30 bp, hourly crypto), the first
       twelve leads are renormalised, so early leads are overweighted. Adjacent leads overlap, which
       makes the per-series test's win and loss counts approximate there.</p>
     <p>A series is left out when its outcomes over the test window take fewer than three distinct
@@ -408,22 +412,24 @@ def methodology(prov):
       the realised values, so it is the same for every model.</p>
     <h2>Pairing and the test</h2>
     <p>Every pair of models is compared on identical series and windows. The default reference is
-      laplace, the training-free online model. The Reference menu offers any model on the board, since
-      the per-series test is precomputed for every pair.</p>
+      laplace, the training-free online model. The Reference menu offers one model per family (the
+      family's page in the Models menu), plus laplace, granger, CSP and the classical models; the
+      per-series test is precomputed for every row against each of these. Further sizes and conformal
+      wrappers cannot be the reference, and a wrapper is paired only with its base model and laplace.</p>
     <p>Per series, the mean log-score differential is tested by Diebold&ndash;Mariano with a
-      Newey&ndash;West standard error. A win or a loss is a difference beyond 1.96 standard errors, and
+      Newey&ndash;West standard error, after flooring each log score at &minus;20 nats. A win or a loss is a difference beyond 1.96 standard errors, and
       the rest are draws. A draw means the window cannot separate the two models, so the median gap is
       the better measure of size.</p>
     <h2>Baselines that keep learning</h2>
     <p>The classical baselines in published suites are fit once at the window origin and never updated.
       Here every baseline is online: it sees every observation before it forecasts the next. The gap
       between foundation models and classical methods shown here is therefore the gap a practitioner
-      running a stream would see. AutoETS, AutoTheta, GARCH-t and the smooth package's models are refit
-      at every step on the trailing 750 observations. AutoARIMA chooses its order once, on the history
-      before the test window, and re-estimates its coefficients at every step on the same trailing
-      window.</p>
+      running a stream would see. AutoETS, AutoTheta and the smooth package's models are refit at every
+      step on a window that starts with 750 observations and grows by one each step. GARCH-t is refit at
+      every step on the trailing 750. AutoARIMA chooses its order once, on the history before the test
+      window, and re-estimates its coefficients at every step on the growing window.</p>
     <h2>Trained models</h2>
-    <p>granger is the one trained model here. It is trained on half of each panel, split by series
+    <p>granger is the one trained model here. It is trained on half of each panel it runs on, split by series
       family, and every number shown for it is on the other half. Training data added from outside the
       panel is never one of the held-out series. How it is built and what it guarantees are on the
       <a href="laplacepp.html">granger</a> page.</p>
@@ -466,9 +472,10 @@ def methodology(prov):
       <li><b>Fluxa</b>: its released configs give nonzero training weight to <code>m4_hourly</code>
         and <code>m4_daily</code>, so its hourly row may measure recall; no FRED dataset is named
         (<a href="https://huggingface.co/aira-holding/Fluxa-30K/blob/main/config.json">config</a>).</li>
-      <li><b>Timestral, t0-gamma, TimeH2O, TimesFM, Chronos-Bolt and TiRex</b>: not yet checked against
-        these panels.</li>
-      <li><b>granger</b>: runs on the weekly, monthly and M4 hourly panels. It is trained on one half
+      <li><b>Moirai 1.x and Moirai-MoE</b>: pretrained on LOTSA, which includes M4 and the Monash
+        archive's <code>fred_md</code>.</li>
+      <li>The other models on the tables have not yet been checked against these panels.</li>
+      <li><b>granger</b>: the tables show its weekly and monthly runs. It is trained on one half
         of each, split by series family, and scored on the other; the weekly run also trained on
         GIFT-Eval's weekly pretraining series (NN5, road and web traffic), none of them in the panels.</li>
     </ul>
@@ -849,8 +856,10 @@ FP_LICENSES = {
     "Moirai-2.0-small(wide)": ("CC BY-NC 4.0", "noncommercial", "https://huggingface.co/Salesforce/moirai-2.0-R-small",
                                "Creative Commons Attribution-NonCommercial 4.0: non-commercial use only"),
     "TinyCast(wide)": _APACHE[:2] + ("https://huggingface.co/raws-labs/tinycast",) + _APACHE[3:],
-    "Simons-297M(wide)": _APACHE[:2] + ("https://huggingface.co/abel-lab/Simons-297M",) + _APACHE[3:],
-    "Simons-60M(wide)": _APACHE[:2] + ("https://huggingface.co/abel-lab/Simons-60M",) + _APACHE[3:],
+    "Simons-297M(wide)": ("OpenMDW-1.1", "open", "https://huggingface.co/abel-lab/Simons-297M",
+                          "Open Model, Data and Weights License 1.1: permissive, commercial use allowed"),
+    "Simons-60M(wide)": ("OpenMDW-1.1", "open", "https://huggingface.co/abel-lab/Simons-60M",
+                         "Open Model, Data and Weights License 1.1: permissive, commercial use allowed"),
     "ci-proto(wide)": ("ci-proto licence", "open", "https://huggingface.co/ContinuousIntelligence/ci-proto",
                        "ci-proto Code and Model Licence v1.0: free for commercial use, with a public attribution notice and a one-time e-mail to Continuous Intelligence on commercial use or redistribution"),
     "Hirondel-7M(wide)": _APACHE[:2] + ("https://huggingface.co/Tncrd/Hirondel-7M",) + _APACHE[3:],
@@ -1048,7 +1057,7 @@ def frontier_page(prov):
     <p><b>Height</b> is accuracy: the median per-series gap in one-step log score against laplace, in nats.
       It pools the FRED economic panels at daily, weekly and monthly frequency, {n:,} series, each model
       paired with laplace on the same series. Daily prices and the M4 hourly series are not included.
-      granger has no daily run, so its point pools weekly and monthly only.</p>
+      granger's point pools its weekly and monthly runs, the two the tables show.</p>
     <p><b>Across</b> is footprint: weight files for pretrained models, the installed package for the
       others. <b>Depth</b> is the time to forecast after each new observation on one CPU, from the
       <a href="speed.html">speed</a> page. The green planes mark laplace (zero) and granger; the yellow
@@ -1145,10 +1154,18 @@ def _fmt_ms_plain(ms):
 
 
 
+# Older timing rows named for what they time. The leaderboard's AutoARIMA chooses its order once and
+# refits the coefficients ("ARIMA (order fixed, refit)"); the "AutoARIMA (refit)" row re-runs the
+# order search every step, which the board does not do.
+SPEED_RENAME = {"ARIMA (order fixed, refit)": "AutoARIMA (order chosen once, as on the board)",
+                "AutoARIMA (refit)": "AutoARIMA (order search every step, not on the board)",
+                "laplace++ (torch) k=1": "granger (torch) k=1"}
+
+
 def speed_page(prov, perf, perf_meta):
     # rows timed through the study adapter carry the arm: show its leaderboard name, and
     # leave out arms the leaderboard does not list (timing-only helpers such as a point model)
-    rows = [dict(r, model=FP_MODELS[r["arm"]][0]) if r.get("arm") else r
+    rows = [dict(r, model=FP_MODELS[r["arm"]][0]) if r.get("arm") else dict(r, model=SPEED_RENAME.get(r["model"], r["model"]))
             for r in perf["rows"] if not r.get("arm") or r["arm"] in FP_MODELS]
     models = []
     for r in rows:
@@ -1179,9 +1196,19 @@ def speed_page(prov, perf, perf_meta):
     </table>
     <p class="foot">Streaming is the cost of the next data point. Batch is the cost of a fresh series, where a
       pretrained model amortises one forward pass over many series. Hover a column for its definition.</p>
-    <p class="stamp">Measured {perf_meta.get('date', '')} on {perf_meta.get('machine', '')}; built {prov['built']}.</p>
+    <p class="stamp">Measured between {_perf_dates(perf_meta)[0]} and {_perf_dates(perf_meta)[1]} on {perf_meta.get('machine', '')}
+      (rows were timed in several sessions); built {prov['built']}.</p>
 """
     return page("Foundational prediction: speed", body, "Cost per forecast, streaming and batch, on one CPU.")
+
+
+def _perf_dates(meta):
+    """Earliest and latest timing session in perf_results.json's meta (top level, groups, arms)."""
+    ds = [meta.get("date")] + [g.get("date") for g in (meta.get("groups") or {}).values() if isinstance(g, dict)]
+    arms = meta.get("arms") or {}
+    ds += [a.get("date") if isinstance(a, dict) else a for a in (arms.values() if isinstance(arms, dict) else [])]
+    ds = sorted(d for d in ds if isinstance(d, str) and d[:2] == "20")
+    return (ds[0], ds[-1]) if ds else ("", "")
 
 
 def size_page(prov, f3, slugs):
@@ -1475,23 +1502,27 @@ _LOCAL_MODELS = {
     "autoarima": dict(name="AutoARIMA", kind="classical", vendor="Nixtla (statsforecast)", version="statsforecast", license="Apache-2.0",
                       blurb="Automatic ARIMA order selection by AICc, the classical workhorse.",
                       note="The order is chosen once by AICc on the history before the test window; the coefficients are "
-                           "re-estimated at every step on the trailing 750 observations, so it sees every observation before "
-                           "forecasting the next. The +id, +aci and +pid arms add a conformal "
-                           "interval, adaptive conformal inference and a PID-controlled conformal interval on top.",
+                           "re-estimated at every step on a window that starts with 750 observations and grows by one each step, so it sees every observation before "
+                           "forecasting the next. The +roll, +nexcp, +aci and +pid arms wrap it in rolling split conformal, "
+                           "NexCP, adaptive conformal inference and a PID-controlled conformal interval. The +id arm is the "
+                           "identity wrapper: it returns the base unchanged and checks that the wrapper code does not alter it.",
                       links=[("Code", "https://github.com/Nixtla/statsforecast")],
                       arch="Gaussian predictive from the fitted ARIMA; the conformal wrappers adjust its quantiles.",
-                      arms=[("AutoARIMA", "refit every step"), ("AutoARIMA+id", "with a conformal interval"), ("AutoARIMA+aci", "with ACI"), ("AutoARIMA+pid", "with a PID conformal interval")]),
+                      arms=[("AutoARIMA", "refit every step"), ("AutoARIMA+id", "identity wrapper (a check)"),
+                            ("AutoARIMA+roll", "with rolling split conformal"), ("AutoARIMA+nexcp", "with NexCP"),
+                            ("AutoARIMA+aci", "with ACI"), ("AutoARIMA+pid", "with a PID conformal interval")]),
     "autoets": dict(name="AutoETS", kind="classical", vendor="Nixtla (statsforecast)", version="statsforecast", license="Apache-2.0",
                     blurb="Automatic exponential smoothing with error, trend and seasonal components chosen by AICc.",
-                    note="Refit at every step on the trailing 750 observations.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
+                    note="Refit at every step on a window that starts with 750 observations and grows by one each step.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
                     arch="Gaussian predictive from the fitted state-space form.", arms=[("AutoETS", "refit every step")]),
     "autotheta": dict(name="AutoTheta", kind="classical", vendor="Nixtla (statsforecast)", version="statsforecast", license="Apache-2.0",
                       blurb="The Theta method, the M3 competition winner, with its parameters chosen automatically.",
-                      note="Refit at every step on the trailing 750 observations.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
+                      note="Refit at every step on a window that starts with 750 observations and grows by one each step.", links=[("Code", "https://github.com/Nixtla/statsforecast")],
                       arch="Gaussian predictive around the theta-line forecast.", arms=[("AutoTheta", "refit every step")]),
     "garcht": dict(name="GARCH-t", kind="classical", vendor="Kevin Sheppard (arch)", version="arch", license="NCSA",
                    blurb="GARCH(1,1) with Student-t innovations: the standard model for returns with volatility clustering.",
-                   note="Refit at every step. On price and return series it is the recommendation, and laplace ties it there.",
+                   note="Refit at every step. On daily prices it is ahead of laplace: it wins on more series than it loses, "
+                        "by a small median margin (the table below).",
                    links=[("Code", "https://github.com/bashtage/arch")],
                    arch="Conditional-variance recursion with heavy-tailed innovations; a fitted scale, not a mean model.",
                    arms=[("GARCH-t", "refit every step")]),
@@ -1499,12 +1530,12 @@ _LOCAL_MODELS = {
                    license="LGPL-2.1+",
                    blurb="Svetunkov's smooth package: state-space models fitted by likelihood with automatic "
                          "selection. ADAM covers ETS and ARIMA in one framework; CES is complex exponential smoothing.",
-                   note="The Python port, refit at every step (model selection and estimation) on the trailing 750 "
-                        "observations, the window every classical arm uses, with season 12 on monthly and 24 on hourly "
+                   note="The Python port, refit at every step (model selection and estimation) on a window that "
+                        "starts with 750 observations and grows by one each step, as for the statsforecast arms, with season 12 on monthly and 24 on hourly "
                         "series and none on daily or weekly. The analytic "
                         "90% interval is read as a Gaussian. TBATS is not run: in version 1.2.0 it floors its forecasts "
                         "at zero (reported upstream as openforecast-org/smooth#447). On the weekly panel smooth cannot "
-                        "fit 262 mostly-zero series, so its weekly rows cover the rest.",
+                        "fit a few mostly-zero series, so its weekly rows cover slightly fewer series than the other arms.",
                    links=[("Code", "https://github.com/openforecast-org/smooth"),
                           ("Book", "https://openforecast.org/adam/")],
                    arch="Gaussian predictive from the selected state-space model. MSARIMA is the headline arm, the "
@@ -1513,6 +1544,22 @@ _LOCAL_MODELS = {
                          ("smooth-AutoADAM", "ADAM, automatic ETS form"),
                          ("smooth-AutoCES", "complex exponential smoothing"),
                          ("smooth-ES", "exponential smoothing")]),
+}
+
+
+# Arms shown on another arm's model page that are not further sizes: (arm, label, page's arm, url).
+PAGE_EXTRA_ARMS = [("TS-ICL-v2(q99)", "version 2", "TS-ICL(q99)", "")]
+
+# Timing rows measured before the study adapters were timed carry the vendor's model name, not
+# an arm; each belongs to exactly one page. Rows that carry an arm are matched by the arm.
+PERF_LEGACY = {
+    "chronos": ("Chronos-Bolt-small",), "chronos2": ("Chronos-2",), "tirex": ("TiRex",), "tirex2": ("TiRex-2",),
+    "timesfm": ("TimesFM-2.5-200M",), "timesfm3": ("TimesFM-3.0",), "timestral": ("Timestral-209M", "Timestral-28M"),
+    "t0gamma": ("t0-gamma",), "timeh2o": ("TimeH2O-v1",), "ttm3": ("TTM-R3",), "moirai2": ("Moirai 2.0 small",),
+    "tinycast": ("TinyCast",), "toto2": ("Toto 2.0 313M", "Toto 2.0 2.5B"), "simons": ("Simons-60M", "Simons-297M"),
+    "ciproto": ("ci-proto",), "hirondel": ("Hirondel-7M",), "iamtime": ("iAmTime-base",), "timessm": ("TimeSSM-2.5M",),
+    "csp": ("CSP",), "autoarima": ("ARIMA (order fixed, refit)",), "autoets": ("AutoETS (refit)",),
+    "autotheta": ("AutoTheta (refit)",), "garcht": ("GARCH-t (refit)",),
 }
 
 
@@ -1529,9 +1576,16 @@ def model_specs():
                 arms.append((a, lab))
         if not arms or not any(a in FP_MODELS for a, _ in arms):
             continue
+        # further sizes of the family (SIZE_VARIANTS) and later versions scored under the same page
+        heads = {a for a, _ in arms}
+        for a, name, base, _u in SIZE_VARIANTS + PAGE_EXTRA_ARMS:
+            if base in heads and a in arms_in_store and a not in [x for x, _ in arms]:
+                arms.append((a, name))
+        # the metadata links to the skaters site's /foundation/<slug>.html; here the page is model-<slug>.html
+        local = lambda s: s.replace('href="/foundation/', 'href="./model-')
         out.append(dict(slug=slug, name=m["name"], kind="foundation", vendor=m.get("vendor", ""), version=m.get("version", ""),
-                        license=m.get("license", ""), blurb=m.get("blurb", ""), note=m.get("note", ""), links=m.get("links", []),
-                        arch=m.get("arch", ""), arms=arms, **({"perf_names": m["perf_names"]} if "perf_names" in m else {})))
+                        license=m.get("license", ""), blurb=local(m.get("blurb", "")), note=local(m.get("note", "")),
+                        links=m.get("links", []), arch=local(m.get("arch", "")), arms=arms, **({"perf_names": m["perf_names"]} if "perf_names" in m else {})))
     out.sort(key=lambda d: d["name"].lower())
     for slug in ("csp", "autoarima", "autoets", "autotheta", "garcht", "smooth"):
         m = dict(_LOCAL_MODELS[slug]); m["slug"] = slug
@@ -1599,22 +1653,20 @@ def model_page(spec, prov, perf, mb, by_slug=None):
     table = ('<table class="lb"><thead><tr><th>arm</th><th>panel</th><th class="num">series</th><th>wins / losses vs laplace</th>'
              '<th class="num">median &Delta;LL</th><th class="num">CRPS ratio</th><th class="num">coverage 90</th></tr></thead>'
              f'<tbody>{"".join(trs)}</tbody></table>') if trs else '<p class="muted">No scored arm on the current panel.</p>'
-    # cost and size, best-effort name match against the perf and footprint records
-    key = _norm(spec["name"])
-    names = spec.get("perf_names")
-    # perf_names, when given (even empty: not yet measured), replaces the prefix guess
-    match = (lambda m: m in names) if names is not None else (lambda m: _norm(m).startswith(key[:6]) or key.startswith(_norm(m)[:6]))
-    warm = [(m, ms) for (m, reg), ms in perf.items() if reg == "warm" and match(m)]
+    # cost and size: exact matches only, by the page's arms and its legacy timing names
+    names = set(spec.get("perf_names") or ()) | set(PERF_LEGACY.get(spec["slug"], ())) | {a for a, _ in spec["arms"]}
+    match = lambda m: m in names
+    warm = sorted(((m, ms) for (m, reg), ms in perf.items() if reg == "warm" and match(m)), key=lambda t: t[1])
     size = [(q["name"], q["mb"]) for q in (by_slug or []) if q["slug"] == spec["slug"]][::-1]
     if not size:
         size = [(m, v) for m, v in mb.items() if match(m)]
     cost = ""
     if warm or size:
         cost = "<h2>Cost and size</h2><ul>"
-        for m, ms in warm[:3]:
-            cost += f"<li>{m}: {_fmt_ms(ms)} per forecast on one CPU thread (<a href=\"speed.html\">speed</a>)</li>"
-        for m, v in size[:6]:
-            cost += f"<li>{m}: {_fmt_mb(v)} of weights and runtime (<a href=\"size.html\">size</a>)</li>"
+        for m, ms in warm:
+            cost += f"<li>{m}: {_fmt_ms(ms)} per forecast on one CPU thread (how it is timed: <a href=\"speed.html\">speed</a>)</li>"
+        for m, v in size:
+            cost += f"<li>{m}: {_fmt_mb(v)} on disk (what is counted: <a href=\"size.html\">size</a>)</li>"
         cost += "</ul>"
     links = " &middot; ".join(f'<a href="{u}">{t}</a>' for t, u in spec.get("links", []))
     from urllib.parse import quote as _q

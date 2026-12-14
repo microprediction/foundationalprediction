@@ -44,7 +44,7 @@ cd ../foundationalprediction && SKATERS_DIR=../skaters python3 build.py
 
 One folder per paper under `papers/` (tex, bib, notes; PDFs are gitignored there and committed under `docs/`, which serves them).
 
-- `papers/horizon-note/`: *Financially Motivated Horizon-Weighting in Foundational Time-Series Model Evaluation* (technical note, November 2026). [PDF](https://foundationalprediction.com/horizon-note.pdf).
+- `papers/horizon-note/`: *Financially Motivated Horizon-Weighting in Foundational Time-Series Model Evaluation* (technical note, December 2026). [PDF](https://foundationalprediction.com/horizon-note.pdf).
 
 The older list of foundation-model resources that lived in this README is in
 `resources.md`.
