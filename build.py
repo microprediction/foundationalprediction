@@ -1677,6 +1677,96 @@ NOT_EVALUATED = [
 ]
 
 
+# Open-weight fine-tunes of time-series foundation models, built for a purpose. Read from each model
+# card and config on the date in FINETUNES_CHECKED; nothing here has been run yet. bench: "yes" =
+# public, ungated weights giving a predictive distribution from a univariate history under a licence
+# that permits evaluation; "partly" = runs univariate, but was trained or documented with covariates
+# or several series; "no" = the reason given blocks a score on this site's panels.
+FINETUNES_CHECKED = "2026-12-14"
+_C2, _CB, _TTM, _TFM1 = "Chronos-2", "Chronos-Bolt", "Granite TTM-r2", "TimesFM 1.0"
+FINETUNES = [
+    # id, base, kind, purpose, output, licence, bench, reason, created
+    ("menes000/chronos-2-xauusd-3m-lora", _C2, "LoRA", "Gold (XAUUSD), 3-minute closes, 1 to 3 hours ahead", "21 quantiles", "Apache-2.0", "yes", "", "2026-10-28"),
+    ("albertooooz/chronos-2-lora-crypto-hourly", _C2, "LoRA", "25 crypto perpetuals (Hyperliquid), hourly, 24 hours ahead", "21 quantiles", "Apache-2.0", "yes", "", "2026-11-06"),
+    ("albertooooz/chronos-2-lora-pl-day-ahead", _C2, "LoRA", "Polish day-ahead electricity price, hourly", "21 quantiles", "Apache-2.0", "yes", "", "2026-07-07"),
+    ("HarrisDe/chronos2-lora-eu-load", _C2, "LoRA", "Day-ahead electricity load in five European countries, hourly", "21 quantiles", "Apache-2.0", "yes", "", "2026-11-15"),
+    ("MubitLabs/Mubit-Chronos-2-RegimePatch", _C2, "full", "Regime shocks (tariffs, holidays, stimulus)", "21 quantiles", "Apache-2.0", "yes", "", "2026-12-06"),
+    ("chelvaser/indiavol-chronos2", _C2, "full", "Indian equity realized variance, daily", "21 quantiles", "Apache-2.0", "yes", "", "2026-10-24"),
+    ("lawrencehui/chronos-2-empty-history-fix", _C2, "weight edit", "Fixes very wide ranges when the history is empty; identical to the base otherwise", "21 quantiles", "Apache-2.0", "yes", "", "2026-11-05"),
+    ("Verm1ion/turkforecast-fm-chronos2-lora-v1", _C2, "LoRA + calibrators", "General forecasting, tuned toward Turkish telecom series", "9 quantiles", "Apache-2.0", "yes", "", "2026-05-14"),
+    ("mskayacioglu/chronos-bolt-base-monash-electricity-hourly", _CB + " base", "full", "Hourly electricity demand (Monash)", "9 quantiles", "Apache-2.0", "yes", "", "2026-07-09"),
+    ("CommerAI/tirex-multidomain-forecaster", "TiRex", "full", "Several domains (energy, health, retail, economics)", "9 quantiles", "NXAI Community", "yes", "", "2025-11-17"),
+    ("DAG-UPB/chronos-2-heat-demand-aalborg", _C2, "full", "District-heat demand in Aalborg, hourly", "21 quantiles", "Apache-2.0", "partly", "Trained and documented with temperature and calendar covariates.", "2026-11-08"),
+    ("mikumiiku/chronos-2-drilling-base", _C2, "full", "Oil and gas drilling telemetry", "21 quantiles", "Apache-2.0", "partly", "Trained on eight drilling channels together.", "2026-12-06"),
+    ("code7monkey/cho-state-chronos2-final350-full", _C2, "full", "CHO bioreactor states (cell density, glucose, lactate)", "quantiles", "Apache-2.0", "partly", "Multivariate with covariates; uses the author's loader.", "2026-10-21"),
+    ("wfscut/chronos2-ashare-full-24k", _C2, "full and LoRA (8 repos)", "Chinese A-share 1-minute bars, 10-bar return", "21 quantiles", "none stated", "no", "No licence on the fine-tune; needs OHLCV and calendar inputs.", "2026-11-30"),
+    ("SWARM-Lab/CoCo-Chronos2-LoRA", _C2, "LoRA", "Text-aided forecasting", "21 quantiles", "none stated", "no", "Needs forecasts from a language model as covariates.", "2026-10-08"),
+    ("rafiqalhaa/chronos2-battery-mesh", _C2, "full", "Smartphone battery charge on hikes, 15-minute", "3 quantiles", "Apache-2.0", "no", "Needs device covariates (temperature, signal, GPS duty).", "2026-12-12"),
+    ("balllvin/crystal-intra-1.0", "Timestral-5M", "full + trees, ONNX", "US equity intraday returns and volatility, 5-minute", "21 quantiles", "Mistral modified MIT", "no", "Needs intraday OHLCV session bars, not a single series.", "2026-12-12"),
+    ("0xdeadf1sh/chronos-bolt-mini-ft-metabonet", _CB + " mini", "full, ExecuTorch", "Type 1 diabetes blood glucose, 5-minute", "band from fixed offsets", "Apache-2.0", "no", "Weights ship only as an ExecuTorch file, and the band is fixed offsets rather than the model's quantiles.", "2026-12-11"),
+    ("EnergyFM/energy-ttm", _TTM, "full", "Building electricity load, hourly", "point", "Apache-2.0", "no", "Point forecasts only.", "2026-06-18"),
+    ("AurelPx/VolaTTM", _TTM, "full", "Realized volatility across equities, FX and futures, daily", "point", "Apache-2.0", "no", "Point forecasts only; needs 12 input features.", "2026-07-21"),
+    ("msradam/Granite-TTM-r2-Battery-Surge", _TTM, "full", "Storm surge at the Battery, New York, hourly", "point", "Apache-2.0", "no", "Point forecasts only; the author advises against use.", "2026-05-05"),
+    ("gft/ttm4hvac", _TTM, "full", "Building HVAC digital twin, 15-minute", "point", "Apache-2.0", "no", "Point forecasts only; needs weather and setpoint inputs.", "2025-11-18"),
+    ("fatemeh-chitsaz/dual-adaptation-tsfm", _TFM1, "adapters", "Stock prices, daily, one step ahead", "point", "Apache-2.0", "no", "Point forecasts only; the checkpoint needs the authors' JAX code.", "2026-12-13"),
+    ("fatemeh-chitsaz/learning-what-matters-first", _TFM1, "full", "Stock prices, daily, one step ahead", "point", "Apache-2.0", "no", "Point forecasts only; the checkpoint needs the authors' JAX code.", "2026-12-13"),
+    ("Datadog/Toto-1.0-QA-Experimental", "Toto 1.0 + Qwen3-VL", "LoRA", "Question answering about incident time series", "text", "Apache-2.0", "no", "Answers questions; does not forecast.", "2026-04-21"),
+    ("getVivax/cwm-icu-v5.1", "own clinical model", "adapter", "ICU clinical forecasting", "unstated", "non-commercial", "no", "Gated, research-only licence.", "2026-12-14"),
+]
+# Checked and left out of the table: not a fine-tune, or nothing to run.
+FINETUNES_LEFT_OUT = [
+    ("general-forecast/chronos-2", "a re-save of Chronos-2 with unchanged weights"),
+    ("general-forecast/timestral-209m", "a re-save of Timestral-209M with unchanged weights"),
+    ("mangaba-ai/Mangaba-Previsao", "byte-identical to Chronos-Bolt small"),
+    ("huggingface-mic/timesfm-2.0-500m-pytorch-mic", "a random-weight test fixture"),
+    ("ColonelParrot/benchstreet-chronos-t5-small-sp500", "trained from scratch on one series, not from Chronos weights"),
+    ("vennyvirtuoso/chronos-energy-iot-small", "the card reports the same loss before and after tuning"),
+    ("NeoZJX/inventory-fusion-commercial-v1", "an ensemble package with no weights of its own"),
+    ("ypolatog/player-value-chronos-bolt", "a wrapper with no weights of its own"),
+    ("zerom-ai/axon-retail-pro", "an API with no public weights"),
+    ("zhengzhihust/spendlens-spending-chronos-bolt-tiny", "coursework on synthetic data"),
+    ("ANANT786/pm25-forecaster-72h", "a GRU trained from scratch, not a foundation-model fine-tune"),
+    ("1234Frede/v3chronos2-lora-dk1-all-zone-inputs", "empty model card, no licence"),
+    ("InfomaxAI/TimeSeries-Anomaly", "empty model card"),
+    ("inaf-oact-ai/sfforecaster-M24h-goes-n1440-moirai2-small", "empty model card, no config"),
+]
+
+
+def finetunes_page():
+    order = {"yes": 0, "partly": 1, "no": 2}
+    label = {"yes": '<b style="color:#1a8c4a">Yes</b>', "partly": '<b style="color:#b07d00">Partly</b>',
+             "no": '<b style="color:#c0392b">No</b>'}
+    rows = "".join(
+        f'<tr><td><a href="https://huggingface.co/{i}">{i.split("/")[1]}</a><div class="muted small">{i.split("/")[0]}</div></td>'
+        f'<td>{base}<div class="muted small">{kind}</div></td><td style="white-space:normal;min-width:180px">{purpose}</td>'
+        f'<td>{out}</td><td>{lic}</td><td style="white-space:normal;min-width:200px">{label[b]}'
+        f'{"<div class=\"small\">" + why + "</div>" if why else ""}</td><td class="small">{made}</td></tr>'
+        for i, base, kind, purpose, out, lic, b, why, made in
+        sorted(sorted(FINETUNES, key=lambda r: r[8], reverse=True), key=lambda r: order[r[6]]))
+    n = {k: sum(r[6] == k for r in FINETUNES) for k in order}
+    left = "".join(f'<li><a href="https://huggingface.co/{i}">{i}</a>: {why}.</li>' for i, why in FINETUNES_LEFT_OUT)
+    body = f"""
+    <h1>Fine-tuned models</h1>
+    <p class="lede">Open-weight fine-tunes of time-series foundation models, built for a particular domain.</p>
+    <p>Each row is a public Hugging Face repository that adapts a foundation model to a purpose. The last column says
+      whether it can be scored on this site's panels: one-step predictive distributions on univariate economic and price
+      series, run on CPU. {n["yes"]} can be, {n["partly"]} can be with a caveat, and {n["no"]} cannot.</p>
+    <p>A domain fine-tune scored on economic series is out of its domain, so a score here measures what the tuning
+      costs or keeps outside its target. None of these has been scored yet.</p>
+    <div class="panel"><table class="lb"><thead><tr><th>model</th><th>base</th><th>purpose</th><th>output</th>
+      <th>licence</th><th>can be benchmarked here</th><th>released</th></tr></thead><tbody>{rows}</tbody></table></div>
+    <p class="foot">Read from each model card and its config files on {FINETUNES_CHECKED}. Nothing on this page has
+      been run, so the output and inputs are as the authors state them. <b>Partly</b> means the model runs on a single
+      series but was trained or documented with covariates or several series together.</p>
+    <h2>Checked and left out</h2>
+    <p>These repositories carry a fine-tune tag but add no trained weights to run, or say too little to list.</p>
+    <ul class="refs">{left}</ul>
+    <p>Know of a fine-tune that belongs here? <a href="https://github.com/microprediction/foundationalprediction/issues">Open an issue</a>.</p>
+"""
+    return page("Fine-tuned time-series foundation models", body,
+                "Open-weight fine-tunes of time-series foundation models for particular domains, and which of them can be benchmarked here.")
+
+
 def not_evaluated_page():
     rows = "".join(
         f'<tr><td><a href="{m["link"]}">{m["name"]}</a>{" <span class=\"muted small\">(" + m["vendor"] + ")</span>" if m["vendor"] else ""}</td>'
@@ -1715,6 +1805,7 @@ def models_nav_block(specs):
         if group:
             items.append(head(title))
             items += [f'<a href="./model-{s["slug"]}.html">{s["name"]}</a>' for s in group]
+    items += [head("Community"), '<a href="./fine-tunes.html">Fine-tunes</a>']
     items += [head("Absent"), '<a href="./not-evaluated.html">Not evaluated</a>']
     return "\n".join("            " + it for it in items)
 
@@ -1813,6 +1904,7 @@ def main():
     open(os.path.join(OUT, "size.html"), "w").write(size_page(prov, f3, {s["slug"] for s in specs}))
     open(os.path.join(OUT, "methodology.html"), "w").write(methodology(prov))
     open(os.path.join(OUT, "not-evaluated.html"), "w").write(not_evaluated_page())
+    open(os.path.join(OUT, "fine-tunes.html"), "w").write(finetunes_page())
     import horizon_weights as hw
     open(os.path.join(OUT, "horizon-weights.html"), "w").write(page(
         "Horizon weights", hw.page_body(),

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fine-tuned time-series foundation models</title>
+  <meta name="description" content="Open-weight fine-tunes of time-series foundation models for particular domains, and which of them can be benchmarked here." />
+  <link rel="stylesheet" href="./academic.css" />
+  <style>
+    .wdl { display:inline-flex; height:13px; width:120px; border-radius:3px; overflow:hidden; border:1px solid #ddd; vertical-align:middle; }
+    .wdl i { display:block; height:100%; }
+    .wdl .w { background:#1a8c4a; } .wdl .d { background:#c8c8d4; } .wdl .l { background:#c0392b; }
+    .wdlnum { font-size:.8rem; color:#666; margin-left:8px; }
+    .muted { color:#777; } .small { font-size:.82rem; }
+    table.lb { border-collapse:collapse; width:100%; margin:6px 0 10px; }
+    table.lb th, table.lb td { border-bottom:1px solid #e5e5e5; padding:7px 8px; text-align:left; vertical-align:middle; font-size:.93rem; }
+    table.lb th { border-bottom:2px solid #bbb; font-weight:600; }
+    table.lb td.num, table.lb th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    table.lb td { white-space:nowrap; }
+    .tag { display:inline-block; font-size:.72rem; color:#555; background:#f0f0f4; border-radius:3px;
+           padding:1px 6px; margin-left:4px; vertical-align:middle; font-weight:400; }
+    .wdlnum { display:inline-block; min-width:72px; }
+    tr.yard td { background:#f4f9f5; }
+    .pick { background:#f6f4ff; border-left:4px solid #4a3aff; padding:8px 12px; margin:10px 0 18px; }
+    .stamp { color:#888; font-size:.85em; font-style:italic; }
+    .foot { font-size:.82rem; color:#666; margin-top:4px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:4px; border-bottom:2px solid #ddd; margin:14px 0 0; }
+    .tab { background:none; border:none; border-bottom:3px solid transparent; margin-bottom:-2px;
+           padding:8px 14px; font:inherit; font-size:.95rem; color:#555; cursor:pointer; }
+    .tab:hover { color:#111; }
+    .tab.on { color:#4a3aff; border-bottom-color:#4a3aff; font-weight:600; }
+    .panel { padding-top:6px; overflow-x:auto; }
+    header.site-header nav .menu .drop .drop-head { display:block; padding:8px 14px 2px; font-size:.7rem;
+           letter-spacing:.06em; text-transform:uppercase; color:rgba(255,255,255,.55); }
+    header.site-header nav .menu .drop { max-height:80vh; overflow-y:auto; }
+    ol.refs li, ul.refs li { font-size:.92rem; margin-bottom:6px; }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="./index.html">foundational prediction</a>
+      <nav>
+        <span class="menu" tabindex="0"><span class="menu-label">Accuracy &#9662;</span>
+          <span class="drop">
+            <a href="./index.html">Leaderboard</a>
+            <a href="./horizon-weights.html">Horizon weights</a>
+            <a href="./methodology.html">Methodology and Focus</a>
+            <a href="./reproduction.html">Reproduction</a>
+          </span>
+        </span>
+        <span class="menu" tabindex="0"><span class="menu-label">Performance &#9662;</span>
+          <span class="drop">
+            <a href="./frontier.html">Overview</a>
+            <a href="./speed.html">Speed</a>
+            <a href="./size.html">Size</a>
+          </span>
+        </span>
+        <span class="menu" tabindex="0"><span class="menu-label">Models &#9662;</span>
+          <span class="drop">
+            <span class="drop-head">Reference</span>
+            <a href="./laplace.html">laplace</a>
+            <a href="./laplacepp.html">granger</a>
+            <span class="drop-head">Foundational models</span>
+            <a href="./model-chakrats.html">ChakraTS-OS</a>
+            <a href="./model-chronos.html">Chronos</a>
+            <a href="./model-chronos2.html">Chronos-2</a>
+            <a href="./model-chronos3.html">Chronos-3</a>
+            <a href="./model-ciproto.html">ci-proto</a>
+            <a href="./model-citras.html">CITRAS-FM</a>
+            <a href="./model-hirondel.html">Hirondel-7M</a>
+            <a href="./model-iamtime.html">iAmTime</a>
+            <a href="./model-kairos.html">Kairos</a>
+            <a href="./model-kumo.html">Kumo Tabular</a>
+            <a href="./model-lagllama.html">Lag-Llama</a>
+            <a href="./model-moirai1.html">Moirai 1.x</a>
+            <a href="./model-moirai2.html">Moirai 2.0</a>
+            <a href="./model-patchtstfm.html">PatchTST-FM</a>
+            <a href="./model-simons.html">Simons</a>
+            <a href="./model-t0gamma.html">t0-gamma</a>
+            <a href="./model-tabby.html">Tabby</a>
+            <a href="./model-tafsut.html">Tafsut</a>
+            <a href="./model-timeh2o.html">TimeH2O</a>
+            <a href="./model-timers1.html">Timer-S1</a>
+            <a href="./model-timesfm.html">TimesFM</a>
+            <a href="./model-timesfm3.html">TimesFM3</a>
+            <a href="./model-timessm.html">TimeSSM</a>
+            <a href="./model-timestral.html">Timestral</a>
+            <a href="./model-tinycast.html">TinyCast</a>
+            <a href="./model-tirex.html">TiRex</a>
+            <a href="./model-tirex2.html">TiRex-2</a>
+            <a href="./model-toto1.html">Toto 1.0</a>
+            <a href="./model-toto2.html">Toto 2.0</a>
+            <a href="./model-tsicl.html">TS-ICL</a>
+            <a href="./model-ttm3.html">TTM-R3</a>
+            <a href="./model-yug.html">Yug</a>
+            <span class="drop-head">Conformal</span>
+            <a href="./model-csp.html">Conformal Seasonal Pools</a>
+            <span class="drop-head">Classical</span>
+            <a href="./model-autoarima.html">AutoARIMA</a>
+            <a href="./model-autoets.html">AutoETS</a>
+            <a href="./model-autotheta.html">AutoTheta</a>
+            <a href="./model-garcht.html">GARCH-t</a>
+            <a href="./model-smooth.html">smooth</a>
+            <span class="drop-head">Community</span>
+            <a href="./fine-tunes.html">Fine-tunes</a>
+            <span class="drop-head">Absent</span>
+            <a href="./not-evaluated.html">Not evaluated</a>
+          </span>
+        </span>
+        <a href="./interviews.html">Interviews</a>
+        <span class="menu" tabindex="0"><span class="menu-label">Papers &#9662;</span>
+          <span class="drop">
+            <a href="./papers.html">This site's papers</a>
+            <a href="./bibliography.html">Bibliography</a>
+            <span class="drop-head">Paper stream</span>
+            <a href="./literature.html">Recent literature</a>
+            <a href="https://paper.stream/submit/">Submit a paper</a>
+          </span>
+        </span>
+        <a href="https://github.com/microprediction/foundationalprediction">GitHub</a>
+        <span class="menu" tabindex="0"><span class="menu-label">Other &#9662;</span>
+          <span class="drop">
+            <a href="https://skaters.microprediction.org/">skaters</a>
+            <a href="./other-benchmarks.html">Other benchmarks</a>
+          </span>
+        </span>
+      </nav>
+    </div>
+  </header>
+  <main>
+
+    <h1>Fine-tuned models</h1>
+    <p class="lede">Open-weight fine-tunes of time-series foundation models, built for a particular domain.</p>
+    <p>Each row is a public Hugging Face repository that adapts a foundation model to a purpose. The last column says
+      whether it can be scored on this site's panels: one-step predictive distributions on univariate economic and price
+      series, run on CPU. 10 can be, 3 can be with a caveat, and 13 cannot.</p>
+    <p>A domain fine-tune scored on economic series is out of its domain, so a score here measures what the tuning
+      costs or keeps outside its target. None of these has been scored yet.</p>
+    <div class="panel"><table class="lb"><thead><tr><th>model</th><th>base</th><th>purpose</th><th>output</th>
+      <th>licence</th><th>can be benchmarked here</th><th>released</th></tr></thead><tbody><tr><td><a href="https://huggingface.co/MubitLabs/Mubit-Chronos-2-RegimePatch">Mubit-Chronos-2-RegimePatch</a><div class="muted small">MubitLabs</div></td><td>Chronos-2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Regime shocks (tariffs, holidays, stimulus)</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-12-06</td></tr><tr><td><a href="https://huggingface.co/HarrisDe/chronos2-lora-eu-load">chronos2-lora-eu-load</a><div class="muted small">HarrisDe</div></td><td>Chronos-2<div class="muted small">LoRA</div></td><td style="white-space:normal;min-width:180px">Day-ahead electricity load in five European countries, hourly</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-11-15</td></tr><tr><td><a href="https://huggingface.co/albertooooz/chronos-2-lora-crypto-hourly">chronos-2-lora-crypto-hourly</a><div class="muted small">albertooooz</div></td><td>Chronos-2<div class="muted small">LoRA</div></td><td style="white-space:normal;min-width:180px">25 crypto perpetuals (Hyperliquid), hourly, 24 hours ahead</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-11-06</td></tr><tr><td><a href="https://huggingface.co/lawrencehui/chronos-2-empty-history-fix">chronos-2-empty-history-fix</a><div class="muted small">lawrencehui</div></td><td>Chronos-2<div class="muted small">weight edit</div></td><td style="white-space:normal;min-width:180px">Fixes very wide ranges when the history is empty; identical to the base otherwise</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-11-05</td></tr><tr><td><a href="https://huggingface.co/menes000/chronos-2-xauusd-3m-lora">chronos-2-xauusd-3m-lora</a><div class="muted small">menes000</div></td><td>Chronos-2<div class="muted small">LoRA</div></td><td style="white-space:normal;min-width:180px">Gold (XAUUSD), 3-minute closes, 1 to 3 hours ahead</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-10-28</td></tr><tr><td><a href="https://huggingface.co/chelvaser/indiavol-chronos2">indiavol-chronos2</a><div class="muted small">chelvaser</div></td><td>Chronos-2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Indian equity realized variance, daily</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-10-24</td></tr><tr><td><a href="https://huggingface.co/mskayacioglu/chronos-bolt-base-monash-electricity-hourly">chronos-bolt-base-monash-electricity-hourly</a><div class="muted small">mskayacioglu</div></td><td>Chronos-Bolt base<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Hourly electricity demand (Monash)</td><td>9 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-07-09</td></tr><tr><td><a href="https://huggingface.co/albertooooz/chronos-2-lora-pl-day-ahead">chronos-2-lora-pl-day-ahead</a><div class="muted small">albertooooz</div></td><td>Chronos-2<div class="muted small">LoRA</div></td><td style="white-space:normal;min-width:180px">Polish day-ahead electricity price, hourly</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-07-07</td></tr><tr><td><a href="https://huggingface.co/Verm1ion/turkforecast-fm-chronos2-lora-v1">turkforecast-fm-chronos2-lora-v1</a><div class="muted small">Verm1ion</div></td><td>Chronos-2<div class="muted small">LoRA + calibrators</div></td><td style="white-space:normal;min-width:180px">General forecasting, tuned toward Turkish telecom series</td><td>9 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2026-05-14</td></tr><tr><td><a href="https://huggingface.co/CommerAI/tirex-multidomain-forecaster">tirex-multidomain-forecaster</a><div class="muted small">CommerAI</div></td><td>TiRex<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Several domains (energy, health, retail, economics)</td><td>9 quantiles</td><td>NXAI Community</td><td style="white-space:normal;min-width:200px"><b style="color:#1a8c4a">Yes</b></td><td class="small">2025-11-17</td></tr><tr><td><a href="https://huggingface.co/mikumiiku/chronos-2-drilling-base">chronos-2-drilling-base</a><div class="muted small">mikumiiku</div></td><td>Chronos-2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Oil and gas drilling telemetry</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#b07d00">Partly</b><div class="small">Trained on eight drilling channels together.</div></td><td class="small">2026-12-06</td></tr><tr><td><a href="https://huggingface.co/DAG-UPB/chronos-2-heat-demand-aalborg">chronos-2-heat-demand-aalborg</a><div class="muted small">DAG-UPB</div></td><td>Chronos-2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">District-heat demand in Aalborg, hourly</td><td>21 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#b07d00">Partly</b><div class="small">Trained and documented with temperature and calendar covariates.</div></td><td class="small">2026-11-08</td></tr><tr><td><a href="https://huggingface.co/code7monkey/cho-state-chronos2-final350-full">cho-state-chronos2-final350-full</a><div class="muted small">code7monkey</div></td><td>Chronos-2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">CHO bioreactor states (cell density, glucose, lactate)</td><td>quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#b07d00">Partly</b><div class="small">Multivariate with covariates; uses the author's loader.</div></td><td class="small">2026-10-21</td></tr><tr><td><a href="https://huggingface.co/getVivax/cwm-icu-v5.1">cwm-icu-v5.1</a><div class="muted small">getVivax</div></td><td>own clinical model<div class="muted small">adapter</div></td><td style="white-space:normal;min-width:180px">ICU clinical forecasting</td><td>unstated</td><td>non-commercial</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Gated, research-only licence.</div></td><td class="small">2026-12-14</td></tr><tr><td><a href="https://huggingface.co/fatemeh-chitsaz/dual-adaptation-tsfm">dual-adaptation-tsfm</a><div class="muted small">fatemeh-chitsaz</div></td><td>TimesFM 1.0<div class="muted small">adapters</div></td><td style="white-space:normal;min-width:180px">Stock prices, daily, one step ahead</td><td>point</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Point forecasts only; the checkpoint needs the authors' JAX code.</div></td><td class="small">2026-12-13</td></tr><tr><td><a href="https://huggingface.co/fatemeh-chitsaz/learning-what-matters-first">learning-what-matters-first</a><div class="muted small">fatemeh-chitsaz</div></td><td>TimesFM 1.0<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Stock prices, daily, one step ahead</td><td>point</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Point forecasts only; the checkpoint needs the authors' JAX code.</div></td><td class="small">2026-12-13</td></tr><tr><td><a href="https://huggingface.co/rafiqalhaa/chronos2-battery-mesh">chronos2-battery-mesh</a><div class="muted small">rafiqalhaa</div></td><td>Chronos-2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Smartphone battery charge on hikes, 15-minute</td><td>3 quantiles</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Needs device covariates (temperature, signal, GPS duty).</div></td><td class="small">2026-12-12</td></tr><tr><td><a href="https://huggingface.co/balllvin/crystal-intra-1.0">crystal-intra-1.0</a><div class="muted small">balllvin</div></td><td>Timestral-5M<div class="muted small">full + trees, ONNX</div></td><td style="white-space:normal;min-width:180px">US equity intraday returns and volatility, 5-minute</td><td>21 quantiles</td><td>Mistral modified MIT</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Needs intraday OHLCV session bars, not a single series.</div></td><td class="small">2026-12-12</td></tr><tr><td><a href="https://huggingface.co/0xdeadf1sh/chronos-bolt-mini-ft-metabonet">chronos-bolt-mini-ft-metabonet</a><div class="muted small">0xdeadf1sh</div></td><td>Chronos-Bolt mini<div class="muted small">full, ExecuTorch</div></td><td style="white-space:normal;min-width:180px">Type 1 diabetes blood glucose, 5-minute</td><td>band from fixed offsets</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Weights ship only as an ExecuTorch file, and the band is fixed offsets rather than the model's quantiles.</div></td><td class="small">2026-12-11</td></tr><tr><td><a href="https://huggingface.co/wfscut/chronos2-ashare-full-24k">chronos2-ashare-full-24k</a><div class="muted small">wfscut</div></td><td>Chronos-2<div class="muted small">full and LoRA (8 repos)</div></td><td style="white-space:normal;min-width:180px">Chinese A-share 1-minute bars, 10-bar return</td><td>21 quantiles</td><td>none stated</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">No licence on the fine-tune; needs OHLCV and calendar inputs.</div></td><td class="small">2026-11-30</td></tr><tr><td><a href="https://huggingface.co/SWARM-Lab/CoCo-Chronos2-LoRA">CoCo-Chronos2-LoRA</a><div class="muted small">SWARM-Lab</div></td><td>Chronos-2<div class="muted small">LoRA</div></td><td style="white-space:normal;min-width:180px">Text-aided forecasting</td><td>21 quantiles</td><td>none stated</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Needs forecasts from a language model as covariates.</div></td><td class="small">2026-10-08</td></tr><tr><td><a href="https://huggingface.co/AurelPx/VolaTTM">VolaTTM</a><div class="muted small">AurelPx</div></td><td>Granite TTM-r2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Realized volatility across equities, FX and futures, daily</td><td>point</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Point forecasts only; needs 12 input features.</div></td><td class="small">2026-07-21</td></tr><tr><td><a href="https://huggingface.co/EnergyFM/energy-ttm">energy-ttm</a><div class="muted small">EnergyFM</div></td><td>Granite TTM-r2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Building electricity load, hourly</td><td>point</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Point forecasts only.</div></td><td class="small">2026-06-18</td></tr><tr><td><a href="https://huggingface.co/msradam/Granite-TTM-r2-Battery-Surge">Granite-TTM-r2-Battery-Surge</a><div class="muted small">msradam</div></td><td>Granite TTM-r2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Storm surge at the Battery, New York, hourly</td><td>point</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Point forecasts only; the author advises against use.</div></td><td class="small">2026-05-05</td></tr><tr><td><a href="https://huggingface.co/Datadog/Toto-1.0-QA-Experimental">Toto-1.0-QA-Experimental</a><div class="muted small">Datadog</div></td><td>Toto 1.0 + Qwen3-VL<div class="muted small">LoRA</div></td><td style="white-space:normal;min-width:180px">Question answering about incident time series</td><td>text</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Answers questions; does not forecast.</div></td><td class="small">2026-04-21</td></tr><tr><td><a href="https://huggingface.co/gft/ttm4hvac">ttm4hvac</a><div class="muted small">gft</div></td><td>Granite TTM-r2<div class="muted small">full</div></td><td style="white-space:normal;min-width:180px">Building HVAC digital twin, 15-minute</td><td>point</td><td>Apache-2.0</td><td style="white-space:normal;min-width:200px"><b style="color:#c0392b">No</b><div class="small">Point forecasts only; needs weather and setpoint inputs.</div></td><td class="small">2025-11-18</td></tr></tbody></table></div>
+    <p class="foot">Read from each model card and its config files on 2026-12-14. Nothing on this page has
+      been run, so the output and inputs are as the authors state them. <b>Partly</b> means the model runs on a single
+      series but was trained or documented with covariates or several series together.</p>
+    <h2>Checked and left out</h2>
+    <p>These repositories carry a fine-tune tag but add no trained weights to run, or say too little to list.</p>
+    <ul class="refs"><li><a href="https://huggingface.co/general-forecast/chronos-2">general-forecast/chronos-2</a>: a re-save of Chronos-2 with unchanged weights.</li><li><a href="https://huggingface.co/general-forecast/timestral-209m">general-forecast/timestral-209m</a>: a re-save of Timestral-209M with unchanged weights.</li><li><a href="https://huggingface.co/mangaba-ai/Mangaba-Previsao">mangaba-ai/Mangaba-Previsao</a>: byte-identical to Chronos-Bolt small.</li><li><a href="https://huggingface.co/huggingface-mic/timesfm-2.0-500m-pytorch-mic">huggingface-mic/timesfm-2.0-500m-pytorch-mic</a>: a random-weight test fixture.</li><li><a href="https://huggingface.co/ColonelParrot/benchstreet-chronos-t5-small-sp500">ColonelParrot/benchstreet-chronos-t5-small-sp500</a>: trained from scratch on one series, not from Chronos weights.</li><li><a href="https://huggingface.co/vennyvirtuoso/chronos-energy-iot-small">vennyvirtuoso/chronos-energy-iot-small</a>: the card reports the same loss before and after tuning.</li><li><a href="https://huggingface.co/NeoZJX/inventory-fusion-commercial-v1">NeoZJX/inventory-fusion-commercial-v1</a>: an ensemble package with no weights of its own.</li><li><a href="https://huggingface.co/ypolatog/player-value-chronos-bolt">ypolatog/player-value-chronos-bolt</a>: a wrapper with no weights of its own.</li><li><a href="https://huggingface.co/zerom-ai/axon-retail-pro">zerom-ai/axon-retail-pro</a>: an API with no public weights.</li><li><a href="https://huggingface.co/zhengzhihust/spendlens-spending-chronos-bolt-tiny">zhengzhihust/spendlens-spending-chronos-bolt-tiny</a>: coursework on synthetic data.</li><li><a href="https://huggingface.co/ANANT786/pm25-forecaster-72h">ANANT786/pm25-forecaster-72h</a>: a GRU trained from scratch, not a foundation-model fine-tune.</li><li><a href="https://huggingface.co/1234Frede/v3chronos2-lora-dk1-all-zone-inputs">1234Frede/v3chronos2-lora-dk1-all-zone-inputs</a>: empty model card, no licence.</li><li><a href="https://huggingface.co/InfomaxAI/TimeSeries-Anomaly">InfomaxAI/TimeSeries-Anomaly</a>: empty model card.</li><li><a href="https://huggingface.co/inaf-oact-ai/sfforecaster-M24h-goes-n1440-moirai2-small">inaf-oact-ai/sfforecaster-M24h-goes-n1440-moirai2-small</a>: empty model card, no config.</li></ul>
+    <p>Know of a fine-tune that belongs here? <a href="https://github.com/microprediction/foundationalprediction/issues">Open an issue</a>.</p>
+
+  </main>
+  <footer>
+    Generated from the <a href="https://github.com/microprediction/skaters">skaters</a> canonical store.
+    Part of the <a href="https://repos.microprediction.org/">microprediction</a> family.
+  </footer>
+</body>
+</html>
