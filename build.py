@@ -217,6 +217,11 @@ NAV = """  <header class="site-header">
             <a href="https://paper.stream/submit/">Submit a paper</a>
           </span>
         </span>
+        <span class="menu" tabindex="0"><span class="menu-label">Social &#9662;</span>
+          <span class="drop">
+            <a href="./social.html">Posts and threads</a>
+          </span>
+        </span>
         <a href="https://github.com/microprediction/foundationalprediction">GitHub</a>
         <span class="menu" tabindex="0"><span class="menu-label">Other &#9662;</span>
           <span class="drop">
@@ -1902,6 +1907,31 @@ def gate_by_coverage(vs):
 LITERATURE_WORDS = "time series foundation models, time series forecasting, zero-shot forecasting, probabilistic forecasting, forecast evaluation, pretrained forecasting models, online forecasting, conformal prediction, benchmark"
 
 
+# Posts and threads about what this site measures, newest first: (date, title, author, venue, url, summary).
+# Anyone's posts belong here; suggestions arrive as GitHub issues.
+DISCUSSION = [
+    ("December 2026", "Conformal Prediction is an Ultimately Unsound Gambit", "Peter Cotton", "LinkedIn",
+     "https://lnkd.in/p/gbXnasv5",
+     "Conformal wrappers on this site's leaderboard: on weekly economic data they help AutoARIMA and weaker "
+     "models, and cost laplace and the top foundation models log score and CRPS. Coverage improves, at a cost "
+     "elsewhere. A chess analogy: an opening with a great history that machines no longer choose."),
+]
+
+
+def discuss_page():
+    items = "".join(
+        f'<li style="margin:0 0 18px;"><a href="{u}"><b>{t}</b></a> <span class="muted small">{who}, {venue}, {d}</span>'
+        f'<div>{s}</div></li>' for d, t, who, venue, u, s in DISCUSSION)
+    body = f"""    <h1>Social</h1>
+    <p class="lede">Posts and threads about what this site measures, by its authors and by others, newest first.</p>
+    <p>The comment threads under these posts are where the results get argued about.</p>
+    <ul style="list-style:none;padding:0;">{items}</ul>
+    <p class="foot">Written a post or seen a thread that belongs here, for or against?
+      <a href="https://github.com/microprediction/foundationalprediction/issues">Open an issue</a> with the link.</p>"""
+    return page("Foundational prediction: social", body,
+                "Posts and threads about time-series foundation model evaluation and the results on this site.")
+
+
 def literature_page():
     body = f"""    <h1>Recent literature</h1>
     <p>Recent papers close to what this site measures: foundation models for time series, and how forecasts are
@@ -1922,9 +1952,9 @@ def main():
     global NAV
     i0 = NAV.index('<a href="./laplace.html">laplace</a>'); i1 = NAV.index('<a href="./laplacepp.html">granger</a>') + len('<a href="./laplacepp.html">granger</a>')
     NAV = NAV[:NAV.rfind("\n", 0, i0) + 1] + models_nav_block(specs) + NAV[i1:]
-    if INTERVIEWS:                      # the nav item appears with the first published interview
-        papers = '        <span class="menu" tabindex="0"><span class="menu-label">Papers &#9662;</span>'
-        NAV = NAV.replace(papers, '        <a href="./interviews.html">Interviews</a>\n' + papers)
+    if INTERVIEWS:                      # the Social menu lists interviews once one is published
+        posts = '            <a href="./social.html">Posts and threads</a>\n'
+        NAV = NAV.replace(posts, posts + '            <a href="./interviews.html">Interviews</a>\n')
     os.makedirs(OUT, exist_ok=True)
     shutil.copy(os.path.join(SKATERS, "docs", "academic.css"), os.path.join(OUT, "academic.css"))
     shutil.copy(os.path.join(SKATERS, "docs", "assets", "frontier3d.js"), os.path.join(OUT, "frontier3d.js"))
@@ -1978,6 +2008,7 @@ def main():
     open(os.path.join(OUT, "papers.html"), "w").write(papers_page(prov))
     open(os.path.join(OUT, "bibliography.html"), "w").write(bibliography_page(prov, specs))
     open(os.path.join(OUT, "literature.html"), "w").write(literature_page())
+    open(os.path.join(OUT, "social.html"), "w").write(discuss_page())
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     json.dump(prov, open(os.path.join(OUT, "provenance.json"), "w"), indent=1)
     print(f"[build] docs/ written from skaters {prov['skaters_commit']}")
