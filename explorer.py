@@ -90,29 +90,33 @@ def export(bench, out_dir, roster_names, aliases=None, suffix="", strata=None, r
             held = [1] * len(series)
         # column-wise per pair (series index, a verdict string, gaps, ratios) and per model:
         # about a third smaller than one small array per row; the page expands it on load
-        P = {k: {"i": [r[0] for r in rows], "v": "".join(r[1] for r in rows),
-                 "d": [r[2] for r in rows], "c": [r[3] for r in rows]} for k, rows in P.items()}
+        # column-wise per pair and per model; the page expands it on load. Format 2: the series
+        # index is left out when a pair covers every series in order, and gaps and ratios are
+        # integers in thousandths
+        full = list(range(len(series)))
+
+        def _col(rows):
+            ix = [r[0] for r in rows]
+            return {"i": None if ix == full else ix, "v": "".join(r[1] for r in rows),
+                    "d": [int(round(r[2] * 1000)) for r in rows],
+                    "c": [None if r[3] is None else int(round(r[3] * 1000)) for r in rows]}
+        P = {k: _col(rows) for k, rows in P.items()}
         C = {m: {"i": [r[0] for r in rows], "h": [r[1] for r in rows], "n": [r[2] for r in rows]}
              for m, rows in C.items()}
-        # GitHub refuses files over 100 MB: the pairs go into part files of at most
-        # PART_BYTES each (<base>.p0.json, ...), which the page fetches and merges
+        # One pair file per reference model (<base>.r<j>.json, j the model's place in "refs"),
+        # holding every pair that model is in: the page fetches only the chosen reference's
+        # file. A pair of two references is written into both files.
         base = os.path.join(out_dir, "data", st.replace(":", "-") + suffix.replace("_", "."))
-        for old in glob.glob(base + ".p*.json"):
+        for old in glob.glob(base + ".p*.json") + glob.glob(base + ".r*.json"):
             os.remove(old)
-        parts, cur, size = [], {}, 0
-        for k, v in P.items():
-            n = len(json.dumps(v, separators=(",", ":")))
-            if cur and size + n > PART_BYTES:
-                parts.append(cur); cur, size = {}, 0
-            cur[k] = v; size += n
-        if cur:
-            parts.append(cur)
-        for j, part in enumerate(parts):
-            with open(f"{base}.p{j}.json", "w") as fh:
+        ref_list = [m for m in models if refs is None or m in refs]
+        for j, r in enumerate(ref_list):
+            part = {k: v for k, v in P.items() if r in k.split("|")}
+            with open(f"{base}.r{j}.json", "w") as fh:
                 json.dump(part, fh, separators=(",", ":"))
         data = {"stratum": st, "runs": shown_run, "held": held, "series": series, "tags": all_tags, "groups": TAG_GROUPS,
-                "series_tags": stags, "models": models, "pairs": {}, "parts": len(parts), "cov": C, "columnar": 1,
-                "refs": [m for m in models if refs is None or m in refs]}
+                "series_tags": stags, "models": models, "pairs": {}, "byref": 1, "cov": C, "columnar": 2,
+                "refs": ref_list}
         with open(base + ".json", "w") as fh:
             json.dump(data, fh, separators=(",", ":"))
         written.append(st)
@@ -123,20 +127,26 @@ EXPLORER_JS = r"""
 (function () {
   var LIC = window.FP_LIC || {}, NAMES = window.FP_NAMES || {}, KIND = window.FP_KIND || {}, STRATA = window.FP_STRATA || [];
   var state = { kind: null, freq: null, ref: 'laplace', tags: {}, data: null, sort: { col: 'net', dir: -1 }, heldOnly: false,
-                hz: '', dens: false, wraps: false };
+                hz: '', dens: false, wraps: false, probit: false };
   var cache = {};
-  var HZ = window.FP_HORIZONS || [], DENS = window.FP_DENSITY || {}, WRAP = window.FP_WRAPPERS || {};
+  var HZ = window.FP_HORIZONS || [], DENS = window.FP_DENSITY || {}, WRAP = window.FP_WRAPPERS || {}, PROBIT = window.FP_PROBIT || {};
   function hzNote() { var h = HZ.filter(function (x) { return x.key === state.hz; })[0];
     document.getElementById('ex-hnote').innerHTML = h ? h.note : ''; }
-  function expand(d) {      // column-wise data files back to one row per series
+  function expandPairs(P) {   // one reference's pair file back to one row per series
+    var out = {};
+    Object.keys(P).forEach(function (k) { var p = P[k], n = p.v.length, a = new Array(n);
+      for (var j = 0; j < n; j++) a[j] = [p.i ? p.i[j] : j, p.v.charAt(j), p.d[j] / 1000, p.c[j] === null ? null : p.c[j] / 1000];
+      out[k] = a; });
+    return out;
+  }
+  function expand(d) {      // column-wise coverage back to one row per series
     if (!d.columnar) return d;
-    Object.keys(d.pairs).forEach(function (k) { var p = d.pairs[k];
-      d.pairs[k] = p.i.map(function (ix, j) { return [ix, p.v.charAt(j), p.d[j], p.c[j]]; }); });
     Object.keys(d.cov).forEach(function (m) { var c = d.cov[m];
       d.cov[m] = c.i.map(function (ix, j) { return [ix, c.h[j], c.n[j]]; }); });
     return d;
   }
-  function shown(m) { return (!state.dens || DENS[m]) && (state.wraps || !WRAP[m] || m === state.ref); }
+  function shown(m) { return (!state.dens || DENS[m]) && (state.wraps || !WRAP[m] || m === state.ref)
+      && (state.probit || !PROBIT[m] || m === state.ref); }
   function name(m) { return NAMES[m] || m; }
   var PAGES = window.FP_PAGES || {};
   function linked(m) { return PAGES[m] ? '<a href="' + PAGES[m] + '">' + name(m) + '</a>' : name(m); }
@@ -155,7 +165,7 @@ EXPLORER_JS = r"""
   }
   function merge(ds) {        // pool strata: series concatenated, indexes and tags remapped
     if (ds.length === 1) return ds[0];
-    var out = { runs: {}, held: [], series: [], tags: [], groups: [], series_tags: [], models: [], pairs: {}, cov: {} };
+    var out = { runs: {}, held: [], series: [], tags: [], groups: [], series_tags: [], models: [], pairs: {}, cov: {}, refs: [] };
     var anyHeld = ds.some(function (d) { return d.held; });
     ds.forEach(function (d) {
       var off = out.series.length;
@@ -171,6 +181,7 @@ EXPLORER_JS = r"""
         if (anyHeld) out.held.push(d.held ? d.held[i] : 1);
       });
       d.models.forEach(function (m) { if (out.models.indexOf(m) < 0) out.models.push(m); });
+      (d.refs || []).forEach(function (m) { if (out.refs.indexOf(m) < 0) out.refs.push(m); });
       Object.keys(d.pairs).forEach(function (k) {
         var a = out.pairs[k] || (out.pairs[k] = []);
         d.pairs[k].forEach(function (r) { a.push([r[0] + off].concat(r.slice(1))); });
@@ -316,41 +327,61 @@ EXPLORER_JS = r"""
     hzNote();
     var ids = chosen(); if (!ids.length) return;
     var hz = state.hz, sfx = hz ? '.hw.' + hz : '';
-    var key = function () { return chosen().join(',') + '|' + state.hz; };
-    var want = key();
-    var apply = function (d) { state.data = d; if (d.models.indexOf(state.ref) < 0 || !shown(state.ref)) state.ref = d.models.indexOf('laplace') >= 0 ? 'laplace' : d.models[0]; chips(d); render(); };
-    if (cache[want]) return apply(cache[want]);
+    var want0 = chosen().join(',') + '|' + state.hz;
     document.getElementById('ex-body').innerHTML = '<tr><td colspan="7" class="muted">loading&hellip;</td></tr>';
-    Promise.all(ids.map(function (st) {
-      var k = st + sfx;
-      return cache[k] ? Promise.resolve(cache[k]) : fetch('./data/' + st.replace(':', '-') + sfx + '.json')
-        .then(function (r) { if (!r.ok) throw new Error(st + ': HTTP ' + r.status); return r.json(); })
-        .then(function (d) {      // the pairs live in part files: fetch and merge them
-          var base = './data/' + st.replace(':', '-') + sfx;
-          var ps = []; for (var j = 0; j < (d.parts || 0); j++) ps.push(fetch(base + '.p' + j + '.json')
-            .then(function (r) { if (!r.ok) throw new Error(st + ' part: HTTP ' + r.status); return r.json(); }));
-          return Promise.all(ps).then(function (parts) {
-            parts.forEach(function (p) { Object.keys(p).forEach(function (key) { d.pairs[key] = p[key]; }); });
-            cache[k] = expand(d); return cache[k];
-          });
-        });
-    })).then(function (ds) {
-      cache[want] = merge(ds); if (key() === want) apply(cache[want]);
-    }).catch(function (e) {
-      if (key() === want)
+    var fail = function (e) {
+      if (chosen().join(',') + '|' + state.hz === want0)
         document.getElementById('ex-body').innerHTML = '<tr><td colspan="7" class="muted">could not load the data (' + e.message + ')</td></tr>';
-    });
+    };
+    var getJson = function (url, what) {
+      return fetch(url).then(function (r) { if (!r.ok) throw new Error(what + ': HTTP ' + r.status); return r.json(); });
+    };
+    // 1. the small per-stratum file: series, tags, models, coverage, and which models can be the reference
+    Promise.all(ids.map(function (st) {
+      var k = 'b:' + st + sfx;
+      if (!cache[k]) cache[k] = getJson('./data/' + st.replace(':', '-') + sfx + '.json', st).then(expand);
+      return cache[k];
+    })).then(function (bases) {
+      if (chosen().join(',') + '|' + state.hz !== want0) return;
+      var models = [], refs = [];
+      bases.forEach(function (d) {
+        d.models.forEach(function (m) { if (models.indexOf(m) < 0) models.push(m); });
+        (d.refs || []).forEach(function (m) { if (refs.indexOf(m) < 0) refs.push(m); });
+      });
+      if (models.indexOf(state.ref) < 0 || refs.indexOf(state.ref) < 0 || !shown(state.ref))
+        state.ref = models.indexOf('laplace') >= 0 ? 'laplace' : refs[0];
+      var ref = state.ref, want = want0 + '|' + ref;
+      // 2. the chosen reference's pairs on each stratum, and nothing else
+      return Promise.all(bases.map(function (d, n) {
+        var st = ids[n], j = (d.refs || []).indexOf(ref), k = 'r:' + st + sfx + '|' + ref;
+        if (j < 0) return {};
+        if (!cache[k]) cache[k] = getJson('./data/' + st.replace(':', '-') + sfx + '.r' + j + '.json', st + ' pairs').then(expandPairs);
+        return cache[k];
+      })).then(function (ps) {
+        if (chosen().join(',') + '|' + state.hz + '|' + state.ref !== want) return;
+        var d = merge(bases.map(function (b, n) { var v = {}; Object.keys(b).forEach(function (key) { v[key] = b[key]; }); v.pairs = ps[n]; return v; }));
+        state.data = d; state.loaded = want; chips(d); render();
+      });
+    }).catch(fail);
   }
-  document.getElementById('ex-ref').addEventListener('change', function (e) { state.ref = e.target.value; render(); });
+  // after anything that can change the reference: fetch its pairs if they are not the ones in view
+  function refresh() {
+    if (!state.data) return;
+    chips(state.data);
+    if (chosen().join(',') + '|' + state.hz + '|' + state.ref !== state.loaded) go(); else render();
+  }
+  document.getElementById('ex-ref').addEventListener('change', function (e) { state.ref = e.target.value; refresh(); });
   document.getElementById('ex-held').addEventListener('change', function (e) { state.heldOnly = e.target.checked; render(); });
   var hzSel = document.getElementById('ex-hz');
   hzSel.innerHTML = '<option value="">Next data point (k = 1)</option>' +
     HZ.map(function (h) { return '<option value="' + h.key + '">' + h.label + '</option>'; }).join('');
   hzSel.addEventListener('change', function (e) { state.hz = e.target.value; go(); });
   document.getElementById('ex-dens').addEventListener('change', function (e) {
-    state.dens = e.target.checked; if (state.data) { chips(state.data); render(); } });
+    state.dens = e.target.checked; refresh(); });
   document.getElementById('ex-wrap').addEventListener('change', function (e) {
-    state.wraps = e.target.checked; if (state.data) { chips(state.data); render(); } });
+    state.wraps = e.target.checked; refresh(); });
+  document.getElementById('ex-probit').addEventListener('change', function (e) {
+    state.probit = e.target.checked; refresh(); });
   document.getElementById('ex-clear').addEventListener('click', function () { state.tags = {}; if (state.data) { chips(state.data); render(); } });
   Array.prototype.forEach.call(document.querySelectorAll('#ex-table th[data-col]'), function (th) {
     th.addEventListener('click', function () {
@@ -400,7 +431,7 @@ EXPLORER_CSS = """
     #ex-table th[data-col]:hover { color:#4a3aff; }
     #ex-table th[data-col]::after { content:attr(data-dir); font-size:.7rem; margin-left:3px; }
     .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:middle; }
-    .dot.foundation { background:#8f84ff; } .dot.classical { background:#e09b2d; } .dot.ours { background:#1a8c4a; } .dot.conformal { background:#d9534f; }
+    .dot.foundation { background:#8f84ff; } .dot.classical { background:#e09b2d; } .dot.ours { background:#1a8c4a; } .dot.conformal { background:#d9534f; } .dot.recal { background:#2a9d9d; }
     .dot.other { background:#aaa; }
     .legend { font-size:.82rem; color:#666; display:flex; gap:16px; flex-wrap:wrap; margin:4px 0 0; }
     .foot { font-size:.82rem; color:#666; margin-top:4px; }

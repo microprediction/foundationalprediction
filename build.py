@@ -10,10 +10,12 @@ best models only, each with code and a pinned checkpoint that was run here.
 """
 from __future__ import annotations
 
+import collections
 import csv
 import json
 import os
 import shutil
+import statistics
 import subprocess
 import time
 
@@ -687,7 +689,8 @@ DENSITY_MODELS = ["laplace", "learned(e2)", "GARCH-t", "AutoARIMA", "AutoETS", "
                   "Lag-Llama(native)", "Toto-Open-Base-1.0(native)",
                   # the wrappers warp the base density by a monotone map, so they keep an exact density
                   "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
-                  "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid"]
+                  "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid",
+                  "AutoARIMA+probit", "laplace+probit", "AutoARIMA+platt", "laplace+platt"]
 
 
 # Published interviews, newest first: (slug, name, affiliation, date, one-line summary).
@@ -807,6 +810,9 @@ FP_MODELS = {
     "Fluxa-30K(wide)": ("Fluxa-30K", "foundation"), "Fluxa-6K(wide)": ("Fluxa-6K", "foundation"),
     "Fluxa-30K-QAT(wide)": ("Fluxa-30K (QAT)", "foundation"), "Fluxa-6K-QAT(wide)": ("Fluxa-6K (QAT)", "foundation"),
     "Kairos-50m(wide)": ("Kairos 50M", "foundation"), "Timer-S1(wide)": ("Timer-S1", "foundation"),
+    # December 2026: Zitra-Core-3.5, a 256M distilled fine-tune of the t0 architecture, on its
+    # 21 native levels; run per series with its clip, snap and cross-series switches off
+    "Zitra-Core-3.5(q21)": ("Zitra-Core 3.5", "foundation"),
     "Kumo-large-reg(q99)": ("Kumo Tabular large", "foundation"),
     # December 2026 (skaters PR #418, from yhatlabs): native 21 levels. The licence asks
     # that a leaderboard entry name the model "ChakraTS-OS" and cite its model card.
@@ -824,6 +830,14 @@ FP_MODELS = {
     "laplace+aci": ("laplace + ACI", "conformal"),
     "laplace+pid": ("laplace + conformal PID", "conformal"),
     "vovk-hist": ("Vovk histogram predictive system", "conformal"),
+    # smooth recalibration (skaters conformal_arms.py, methods "probit" and "platt"): a shift and a
+    # stretch of the base on the probit or the logit scale, two numbers fitted to the same rolling
+    # window of PIT scores. NOT conformal (no distribution-free coverage guarantee), so these have
+    # their own kind and their own box
+    "AutoARIMA+probit": ("AutoARIMA + probit recalibration", "recal"),
+    "laplace+probit": ("laplace + probit recalibration", "recal"),
+    "AutoARIMA+platt": ("AutoARIMA + Platt recalibration", "recal"),
+    "laplace+platt": ("laplace + Platt recalibration", "recal"),
     # density-native foundation models (scored by their own output density)
     "Lag-Llama(native)": ("Lag-Llama", "foundation"),
     "Moirai-1.0-R-small(native)": ("Moirai 1.0 small", "foundation"),
@@ -894,13 +908,14 @@ FP_LICENSES = {
     **{_m: _APACHE[:2] + (f"https://huggingface.co/aira-holding/Fluxa-{_s}",) + _APACHE[3:]
        for _m, _s in [("Fluxa-30K(wide)", "30K"), ("Fluxa-6K(wide)", "6K"), ("Fluxa-30K-QAT(wide)", "30K"), ("Fluxa-6K-QAT(wide)", "6K")]},
     "Kairos-50m(wide)": _APACHE[:2] + ("https://huggingface.co/mldi-lab/Kairos_50m",) + _APACHE[3:],
+    "Zitra-Core-3.5(q21)": _APACHE[:2] + ("https://huggingface.co/tomcupr/Zitra-Core-3.5",) + _APACHE[3:],
     "Timer-S1(wide)": _APACHE[:2] + ("https://huggingface.co/bytedance-research/Timer-S1",) + _APACHE[3:],
     "Kumo-large-reg(q99)": ("OpenMDW-1.1", "open", "https://huggingface.co/nvidia/Kumo-Tabular",
                             "OpenMDW-1.1 (Open Model, Data and Weights): commercial use allowed"),
     "ChakraTS-OS-10M(q21)": ("Non-commercial", "noncommercial", "https://huggingface.co/yhatlabs/ChakraTS-OS-10M",
                              "Chakra Non-Commercial Model License 1.0: research, evaluation and benchmarking only"),
     "Chronos-3-base(q103)": _APACHE[:2] + ("https://huggingface.co/amazon/chronos-3-base",) + _APACHE[3:],
-    **{f"{b}+{w}": _CONFORMAL_WRAPPER_LIC[b] for b in ("AutoARIMA", "laplace") for w in ("roll", "nexcp", "aci", "pid")},
+    **{f"{b}+{w}": _CONFORMAL_WRAPPER_LIC[b] for b in ("AutoARIMA", "laplace") for w in ("roll", "nexcp", "aci", "pid", "probit", "platt")},
     "vovk-hist": ("MIT", "open", "https://github.com/microprediction/skaters/blob/main/LICENSE",
                   "MIT (skaters implementation of Vovk's histogram predictive system): commercial use allowed"),
     "Lag-Llama(native)": _APACHE[:2] + ("https://huggingface.co/time-series-foundation-models/Lag-Llama",) + _APACHE[3:],
@@ -928,6 +943,8 @@ SIZE_VARIANTS = [
     ("Timestral-28M(q21)", "Timestral-28M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-28M"),
     ("Timestral-5M(q21)", "Timestral-5M", "Timestral-209M(q21)", "https://huggingface.co/mistralai/Timestral-5M"),
     ("TimeH2O-v1-tiny(wide)", "TimeH2O tiny", "TimeH2O-v1(wide)", "https://huggingface.co/h2oai/timeh2o-v1-tiny"),
+    ("t0-beta(q21)", "t0-beta", "t0-gamma(q21)", "https://huggingface.co/theforecastingcompany/t0-beta"),
+    ("t0-alpha(q21)", "t0-alpha", "t0-gamma(q21)", "https://huggingface.co/theforecastingcompany/t0-alpha"),
     ("Toto2-1B(wide)", "Toto 2.0 1B", "Toto2-2.5B(wide)", "https://huggingface.co/Datadog/Toto-2.0-1B"),
     ("Toto2-22m(wide)", "Toto 2.0 22M", "Toto2-2.5B(wide)", "https://huggingface.co/Datadog/Toto-2.0-22m"),
     ("Toto2-4m(wide)", "Toto 2.0 4M", "Toto2-2.5B(wide)", "https://huggingface.co/Datadog/Toto-2.0-4m"),
@@ -954,7 +971,7 @@ EXPLORER_REFS = [
     "TimesFM(wide)", "iAmTime-base", "ci-proto(wide)", "Hirondel-7M(wide)", "Timer-S1(wide)",
     "Tafsut-base(wide)", "Lag-Llama(native)", "Toto-Open-Base-1.0(native)", "Moirai-MoE-small(native)",
     "Kairos-50m(wide)", "Moirai-2.0-small(wide)", "TimeSSM-2.5M(wide)", "TinyCast(wide)", "TiRex-2(wide)",
-    "TTM-R3(wide)", "Yug(wide)", "CITRAS-FM(wide)", "Tabby-Pretrain(q99)",
+    "TTM-R3(wide)", "Yug(wide)", "CITRAS-FM(wide)", "Tabby-Pretrain(q99)", "Zitra-Core-3.5(q21)",
 ]
 # The explorer's rows: every reference, every other size of each family, and the
 # models shown only as rows (each scored against the reference chosen).
@@ -963,8 +980,9 @@ EXPLORER_MODELS = EXPLORER_REFS + [
     "Moirai-1.0-R-small(native)", "Moirai-1.1-R-small(native)",
     "CSP&lap", "AutoARIMA+roll", "AutoARIMA+nexcp", "AutoARIMA+aci", "AutoARIMA+pid",
     "laplace+roll", "laplace+nexcp", "laplace+aci", "laplace+pid", "vovk-hist",
+    "AutoARIMA+probit", "laplace+probit", "AutoARIMA+platt", "laplace+platt",
     "Chronos-3-small(q103)", "Chronos-3-large(q103)", "Chronos-3-mini(q103)", "Chronos-3-tiny(q103)", "Timestral-123M(q21)", "Timestral-28M(q21)", "Timestral-5M(q21)",
-    "TimeH2O-v1-tiny(wide)", "Toto2-1B(wide)", "Toto2-313m(wide)", "Toto2-22m(wide)", "Toto2-4m(wide)",
+    "t0-beta(q21)", "t0-alpha(q21)", "TimeH2O-v1-tiny(wide)", "Toto2-1B(wide)", "Toto2-313m(wide)", "Toto2-22m(wide)", "Toto2-4m(wide)",
     "Simons-178M(wide)", "Simons-60M(wide)", "Simons-25M(wide)", "Kumo-small-reg(q99)",
 ]
 
@@ -977,6 +995,24 @@ for _b in CF_FM_BASES:
         FP_MODELS[f"{_b}+{_w}"] = (f"{FP_MODELS[_b][0]} + {_lab}", "conformal")
         FP_LICENSES[f"{_b}+{_w}"] = FP_LICENSES[_b]
         EXPLORER_MODELS.append(f"{_b}+{_w}")
+# smooth recalibration on foundation models, behind the "show probit and Platt wrappers" box; a
+# base joins this list once its runs land
+SMOOTH_SUFFIXES = ("+probit", "+platt")
+SMOOTH_FM_BASES = []
+for _b in SMOOTH_FM_BASES:
+    for _w, _lab in (("probit", "probit"), ("platt", "Platt")):
+        FP_MODELS[f"{_b}+{_w}"] = (f"{FP_MODELS[_b][0]} + {_lab} recalibration", "recal")
+        FP_LICENSES[f"{_b}+{_w}"] = FP_LICENSES[_b]
+        EXPLORER_MODELS.append(f"{_b}+{_w}")
+# every smooth-recalibration arm waits for full coverage before it is shown
+# SMOOTH_LIVE: the smooth-recalibration arms and their box stay off the site until every base has
+# both wrappers on all four panels
+SMOOTH_LIVE = False
+if not SMOOTH_LIVE:
+    for _m in [m for m in FP_MODELS if m.endswith(SMOOTH_SUFFIXES)]:
+        del FP_MODELS[_m]
+    EXPLORER_MODELS[:] = [m for m in EXPLORER_MODELS if not m.endswith(SMOOTH_SUFFIXES)]
+PROBIT_ARMS = {m for m in FP_MODELS if m.endswith(SMOOTH_SUFFIXES)}
 
 FP_STRATA = [
     {"id": "weekly:econ", "kind": "Economic", "freq": "Weekly"},
@@ -1009,7 +1045,9 @@ def leaderboard(prov, written, pages=None, horizons=None):
         <label class="small muted" style="margin-left:14px" title="Keep only models that state a probability density and are scored by it: no reconstruction from quantiles or draws">
         <input type="checkbox" id="ex-dens"> densities only</label>
         <label class="small muted" style="margin-left:14px" title="Show the time-series conformal wrappers on AutoARIMA and laplace (rolling split, NexCP, ACI, conformal PID)">
-        <input type="checkbox" id="ex-wrap"> include conformal wrappers</label></div>
+        <input type="checkbox" id="ex-wrap"> include conformal wrappers</label>
+        <label class="small muted" style="margin-left:14px{"" if SMOOTH_LIVE else ";display:none"}" title="Show the smooth recalibration wrappers: a shift and a stretch of the base on the probit scale or the logit scale (Platt), two numbers fitted to the same rolling window as the conformal wrappers. Not conformal: no coverage guarantee">
+        <input type="checkbox" id="ex-probit"> show probit and Platt wrappers</label></div>
     </div>
     <p id="ex-hnote" class="small muted"></p>
     <details><summary class="small muted">Series types <button class="linkbtn" id="ex-clear">clear</button></summary>
@@ -1042,7 +1080,7 @@ def leaderboard(prov, written, pages=None, horizons=None):
       under its non-commercial licence. Method: <a href="methodology.html">methodology and focus</a>.
       Models we track but cannot run here are listed, with reasons, under <a href="not-evaluated.html">not evaluated</a>.</p>
     <p class="stamp">Built {prov['built']} from skaters commit {prov['skaters_commit']} ({prov['skaters_date']}).</p>
-    <script>window.FP_NAMES = {json.dumps(names)}; window.FP_KIND = {json.dumps(kinds)}; window.FP_STRATA = {json.dumps(strata)}; window.FP_LIC = {json.dumps(FP_LICENSES)}; window.FP_PAGES = {json.dumps(pages or {})}; window.FP_HORIZONS = {json.dumps(horizons or [])}; window.FP_DENSITY = {json.dumps({m: 1 for m in DENSITY_MODELS})}; window.FP_WRAPPERS = {json.dumps({m: 1 for m in FP_MODELS if "+" in m})};</script>
+    <script>window.FP_NAMES = {json.dumps(names)}; window.FP_KIND = {json.dumps(kinds)}; window.FP_STRATA = {json.dumps(strata)}; window.FP_LIC = {json.dumps(FP_LICENSES)}; window.FP_PAGES = {json.dumps(pages or {})}; window.FP_HORIZONS = {json.dumps(horizons or [])}; window.FP_DENSITY = {json.dumps({m: 1 for m in DENSITY_MODELS})}; window.FP_WRAPPERS = {json.dumps({m: 1 for m in FP_MODELS if "+" in m and not m.endswith(SMOOTH_SUFFIXES)})}; window.FP_PROBIT = {json.dumps({m: 1 for m in FP_MODELS if m.endswith(SMOOTH_SUFFIXES)})};</script>
     <script>{explorer.EXPLORER_JS}</script>
 """
     return page("Foundational prediction: the next data point", body,
@@ -1095,7 +1133,7 @@ def _kind_of(name):
     return "foundation"
 
 
-_KCOL = {"ours": "#1a8c4a", "foundation": "#8f84ff", "classical": "#e09b2d", "conformal": "#d9534f"}
+_KCOL = {"ours": "#1a8c4a", "foundation": "#8f84ff", "classical": "#e09b2d", "conformal": "#d9534f", "recal": "#2a9d9d"}
 
 
 def _times(r):
@@ -1638,6 +1676,133 @@ def references_block(spec):
     return out
 
 
+# ---------------------------------------------------------------- lineage
+# Where a model's weights or design come from: (child arm, relation, parent arm, source, paired).
+# "weights": the child's weights were fine-tuned or distilled starting from the parent's network.
+# "teacher": the child was distilled from an ensemble that includes the parent.
+# "succeeds": an earlier release of the same line by the same maker.
+# paired=True tables the child against the parent on every panel (the pair must be in
+# canonical_pairs.csv); False where the two headline arms are reconstructed differently.
+_ZITRA_CARD = "https://huggingface.co/tomcupr/Zitra-Core-3.5"
+_TITAN_CARD = "https://huggingface.co/tomcupr/Zitra-Titan-3.5"
+LINEAGE = [
+    ("Zitra-Core-3.5(q21)", "weights", "t0-gamma(q21)", _ZITRA_CARD, True),
+    ("Zitra-Core-3.5(q21)", "teacher", "Toto2-2.5B(wide)", _TITAN_CARD, False),
+    ("Zitra-Core-3.5(q21)", "teacher", "PatchTST-FM-r2(q99)", _TITAN_CARD, False),
+    ("Zitra-Core-3.5(q21)", "teacher", "iAmTime-base", _TITAN_CARD, False),
+    ("Zitra-Core-3.5(q21)", "teacher", "Chronos-2", _TITAN_CARD, False),
+    ("t0-gamma(q21)", "succeeds", "t0-beta(q21)", "", True),
+    ("t0-beta(q21)", "succeeds", "t0-alpha(q21)", "", True),
+    ("TimesFM3(wide)", "succeeds", "TimesFM(wide)", "", True),
+    ("TiRex-2(wide)", "succeeds", "TiRex(wide)", "", True),
+    ("TS-ICL-v2(q99)", "succeeds", "TS-ICL(q99)", "", True),
+    ("Chronos-3-base(q103)", "succeeds", "Chronos-2", "", True),
+    ("Chronos-2", "succeeds", "Chronos(wide)", "", True),
+    ("Toto2-2.5B(wide)", "succeeds", "Toto-Open-Base-1.0(native)", "", False),
+    ("Moirai-2.0-small(wide)", "succeeds", "Moirai-1.1-R-small(native)", "", False),
+    ("Moirai-1.1-R-small(native)", "succeeds", "Moirai-1.0-R-small(native)", "", True),
+]
+_LINEAGE_UP = {"weights": "Weights fine-tuned or distilled from", "teacher": "Distilled from an ensemble that includes",
+               "succeeds": "Succeeds"}
+_LINEAGE_DOWN = {"weights": "Starting weights for", "teacher": "One of the teachers of", "succeeds": "Succeeded by"}
+_lineage_cache = {}
+
+
+def _arm_name(arm):
+    if arm in FP_MODELS:
+        return FP_MODELS[arm][0]
+    return next((n for a, n, _b, _u in SIZE_VARIANTS if a == arm), arm)
+
+
+def _lineage_pairs():
+    """{(child, parent): {stratum: [(verdict for child, child minus parent log score, crps child over parent)]}}
+    for the paired edges, read in one pass over canonical_pairs.csv."""
+    if "pairs" in _lineage_cache:
+        return _lineage_cache["pairs"]
+    want = {}
+    for c, _rel, p_, _src, paired in LINEAGE:
+        if paired:
+            want[(c, p_)] = (c, p_, 1); want[(p_, c)] = (c, p_, -1)
+    out = collections.defaultdict(lambda: collections.defaultdict(list))
+    flip = {"W": "L", "L": "W", "D": "D"}
+    try:
+        f = open(os.path.join(BENCH, "canonical_pairs.csv"))
+    except OSError:
+        f = None
+    if f:
+        f.readline()
+        for line in f:
+            st, _se, a, b, v, d, cr = line.rstrip("\n").split(",")
+            k = want.get((a, b))
+            if k is None:
+                continue
+            c, p_, sign = k
+            cr = float(cr) if cr else None
+            if sign < 0:
+                v = flip.get(v, v); d = -float(d); cr = (1.0 / cr) if cr else None
+            out[(c, p_)][st].append((v, float(d), cr))
+        f.close()
+    _lineage_cache["pairs"] = out
+    return out
+
+
+def _arm_pages():
+    if "pages" not in _lineage_cache:
+        _lineage_cache["pages"] = {a: s_["slug"] for s_ in model_specs() for a, _ in s_["arms"]}
+    return _lineage_cache["pages"]
+
+
+def lineage_block(spec):
+    """The 'Lineage' section of a model page: where its arms come from, what came from them, and
+    for the paired edges the child against its parent on every panel."""
+    arms = [a for a, _ in spec["arms"]]
+    pages = _arm_pages()
+
+    def link(arm):
+        slug = pages.get(arm)
+        name = _arm_name(arm)
+        return f'<a href="model-{slug}.html">{name}</a>' if slug and slug != spec["slug"] else name
+    scored = {m for (_st, m) in _summary_rows()[0]}          # an edge is shown once both ends are scored
+    ups = [e for e in LINEAGE if e[0] in arms and e[2] in scored]
+    downs = [e for e in LINEAGE if e[2] in arms and e[0] not in arms and e[0] in scored]
+    if not ups and not downs:
+        return ""
+    items = []
+    for c, rel, p_, src, _paired in ups:
+        cite = f' (<a href="{src}">source</a>)' if src else ""
+        items.append(f"<li>{_arm_name(c)}: {_LINEAGE_UP[rel].lower()} {link(p_)}{cite}</li>")
+    for c, rel, p_, src, _paired in downs:
+        cite = f' (<a href="{src}">source</a>)' if src else ""
+        items.append(f"<li>{_arm_name(p_)}: {_LINEAGE_DOWN[rel].lower()} {link(c)}{cite}</li>")
+    pairs = _lineage_pairs()
+    trs = []
+    for c, rel, p_, _src, paired in ups:
+        if not paired or (c, p_) not in pairs:
+            continue
+        first = True
+        for x in FP_STRATA:
+            rows = pairs[(c, p_)].get(x["id"])
+            if not rows:
+                continue
+            w = sum(v == "W" for v, _, _ in rows); l = sum(v == "L" for v, _, _ in rows); d = len(rows) - w - l
+            med = float(statistics.median([dd for _, dd, _ in rows]))
+            crs = [cr for _, _, cr in rows if cr]
+            crps = f"{float(statistics.median(crs)):.3f}" if crs else "&ndash;"
+            cell = f"<td>{_arm_name(c)}<br><span class=\"muted small\">against {_arm_name(p_)}</span></td>" if first else "<td></td>"
+            first = False
+            trs.append(f'<tr>{cell}<td>{x["kind"]}, {x["freq"]}</td><td class="num">{len(rows):,}</td><td>{_bar(w, d, l)}</td>'
+                       f'<td class="num">{med:+.3f}</td><td class="num">{crps}</td></tr>')
+    table = ""
+    if trs:
+        table = ('<p class="small muted">Each model against the one it descends from, paired per series: the same test as '
+                 'below with the parent in place of laplace. Median &Delta;LL is the descendant\'s log score minus the '
+                 'parent\'s; CRPS ratio is descendant over parent.</p>'
+                 '<table class="lb"><thead><tr><th>pair</th><th>panel</th><th class="num">series</th>'
+                 '<th>wins / losses vs parent</th><th class="num">median &Delta;LL</th><th class="num">CRPS ratio</th>'
+                 f'</tr></thead><tbody>{"".join(trs)}</tbody></table>')
+    return f'<h2>Lineage</h2><ul>{"".join(items)}</ul>{table}'
+
+
 def model_page(spec, prov, perf, mb, by_slug=None):
     vs, cov = _summary_rows()
     trs = []
@@ -1689,6 +1854,7 @@ def model_page(spec, prov, perf, mb, by_slug=None):
     <p>{spec['note']}</p>
     {('<p>' + spec['arch'] + '</p>') if spec.get('arch') else ''}
     {resources}
+    {lineage_block(spec)}
     <h2>Against laplace, one step ahead</h2>
     {tool}
     <p class="small muted">Per series, Diebold&ndash;Mariano on the log score; a win is the model ahead beyond 1.96 standard
@@ -1889,7 +2055,7 @@ def gate_by_coverage(vs):
             full[study] = max(full.get(study, 0), int(r["n_series"]))
     held = {}
     for arm, (_name, kind) in list(FP_MODELS.items()):
-        if kind == "ours" or arm not in GATED:
+        if kind == "ours" or arm not in GATED | PROBIT_ARMS:
             continue
         short = [f"{s} {int(vs[(s, arm)]['n_series']) if (s, arm) in vs else 0}/{n}"
                  for s, n in full.items()
