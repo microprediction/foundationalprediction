@@ -94,6 +94,7 @@
             <a href="./model-tsicl.html">TS-ICL</a>
             <a href="./model-ttm3.html">TTM-R3</a>
             <a href="./model-yug.html">Yug</a>
+            <a href="./model-zitra.html">Zitra-Core</a>
             <span class="drop-head">Conformal</span>
             <a href="./model-csp.html">Conformal Seasonal Pools</a>
             <span class="drop-head">Classical</span>
@@ -142,7 +143,7 @@
     <p>Run zero-shot on CPU with a fixed 128-length context from the iamtime package at a pinned commit, scored on its own 21 levels with no reconstruction choice to make. Trained on the Chronos pretraining corpus (which includes M4 Monthly and several Monash sets) plus 2.5M series from a listed subset of GiftEvalPretrain; no FRED or FRED-MD in its training lists.</p>
     <p>12+12 layer encoder-decoder, d_model 768, 21 native quantile levels. M4 Monthly is in its pretraining corpus, so its monthly row is not a clean zero-shot read.</p>
     <h2>Resources</h2><ul class="refs"><li><a href="https://huggingface.co/anishsaha/iAmTime-base-forecast">Model card</a> &mdash; <span class="muted small">https://huggingface.co/anishsaha/iAmTime-base-forecast</span></li><li><a href="https://arxiv.org/abs/2603.22586">Paper</a> &mdash; <span class="muted small">https://arxiv.org/abs/2603.22586</span></li><li><a href="https://github.com/anishsaha12/iAmTime">Code</a> &mdash; <span class="muted small">https://github.com/anishsaha12/iAmTime</span></li></ul>
-    
+    <h2>Lineage</h2><ul><li>iAmTime-base: one of the teachers of <a href="model-zitra.html">Zitra-Core 3.5</a> (<a href="https://huggingface.co/tomcupr/Zitra-Titan-3.5">source</a>)</li></ul>
     <h2>Against laplace, one step ahead</h2>
     <p>On the <a href="https://foundationalprediction.com/#All/All/iAmTime-base">interactive leaderboard</a> you can make iAmTime the reference and see every other model paired against it, on any panel or subset of series; the tables below keep laplace as the reference.</p>
     <p class="small muted">Per series, Diebold&ndash;Mariano on the log score; a win is the model ahead beyond 1.96 standard

@@ -94,6 +94,7 @@
             <a href="./model-tsicl.html">TS-ICL</a>
             <a href="./model-ttm3.html">TTM-R3</a>
             <a href="./model-yug.html">Yug</a>
+            <a href="./model-zitra.html">Zitra-Core</a>
             <span class="drop-head">Conformal</span>
             <a href="./model-csp.html">Conformal Seasonal Pools</a>
             <span class="drop-head">Classical</span>
@@ -142,7 +143,7 @@
     <p>Run zero-shot on CPU with a fixed 128-length context through the direct forecast path, one variate per series, no covariates, and the GluonTS wrapper's quantile cap off.</p>
     <p>The base checkpoints are trained on Datadog observability metrics and synthetic series only, with no public forecasting data, so none of the panels here can have been seen in training. The five sizes test the paper's claim that accuracy improves with scale.</p>
     <h2>Resources</h2><ul class="refs"><li><a href="https://github.com/DataDog/toto">GitHub</a> &mdash; <span class="muted small">https://github.com/DataDog/toto</span></li><li><a href="https://huggingface.co/Datadog/Toto-2.0-2.5B">Model card</a> &mdash; <span class="muted small">https://huggingface.co/Datadog/Toto-2.0-2.5B</span></li><li><a href="https://arxiv.org/abs/2605.20119">Paper (arXiv 2605.20119)</a> &mdash; <span class="muted small">https://arxiv.org/abs/2605.20119</span></li></ul>
-    <h2>Lineage</h2><ul><li>Toto 2.0 2.5B: succeeds <a href="model-toto1.html">Toto 1.0</a></li></ul>
+    <h2>Lineage</h2><ul><li>Toto 2.0 2.5B: succeeds <a href="model-toto1.html">Toto 1.0</a></li><li>Toto 2.0 2.5B: one of the teachers of <a href="model-zitra.html">Zitra-Core 3.5</a> (<a href="https://huggingface.co/tomcupr/Zitra-Titan-3.5">source</a>)</li></ul>
     <h2>Against laplace, one step ahead</h2>
     <p>On the <a href="https://foundationalprediction.com/#All/All/Toto2-2.5B%28wide%29">interactive leaderboard</a> you can make Toto 2.0 the reference and see every other model paired against it, on any panel or subset of series; the tables below keep laplace as the reference.</p>
     <p class="small muted">Per series, Diebold&ndash;Mariano on the log score; a win is the model ahead beyond 1.96 standard

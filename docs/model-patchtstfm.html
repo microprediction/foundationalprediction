@@ -94,6 +94,7 @@
             <a href="./model-tsicl.html">TS-ICL</a>
             <a href="./model-ttm3.html">TTM-R3</a>
             <a href="./model-yug.html">Yug</a>
+            <a href="./model-zitra.html">Zitra-Core</a>
             <span class="drop-head">Conformal</span>
             <a href="./model-csp.html">Conformal Seasonal Pools</a>
             <span class="drop-head">Classical</span>
@@ -142,7 +143,7 @@
     <p>Run zero-shot on CPU with a fixed 128-length context from granite-tsfm 0.3.12 at pinned weights revision b125275. Pretraining: a GiftEvalPretrain subset, KernelSynth, TSMixup outside GIFT-Eval's evaluation set, and CauKer; FRED and M4 are not named.</p>
     <p>Patch transformer with conformer blocks, 99 native quantile levels.</p>
     <h2>Resources</h2><ul class="refs"><li><a href="https://huggingface.co/ibm-granite/granite-timeseries-patchtst-fm-r2">Model card</a> &mdash; <span class="muted small">https://huggingface.co/ibm-granite/granite-timeseries-patchtst-fm-r2</span></li><li><a href="https://github.com/ibm-granite/granite-tsfm">Code</a> &mdash; <span class="muted small">https://github.com/ibm-granite/granite-tsfm</span></li></ul>
-    
+    <h2>Lineage</h2><ul><li>PatchTST-FM r2: one of the teachers of <a href="model-zitra.html">Zitra-Core 3.5</a> (<a href="https://huggingface.co/tomcupr/Zitra-Titan-3.5">source</a>)</li></ul>
     <h2>Against laplace, one step ahead</h2>
     <p>On the <a href="https://foundationalprediction.com/#All/All/PatchTST-FM-r2%28q99%29">interactive leaderboard</a> you can make PatchTST-FM the reference and see every other model paired against it, on any panel or subset of series; the tables below keep laplace as the reference.</p>
     <p class="small muted">Per series, Diebold&ndash;Mariano on the log score; a win is the model ahead beyond 1.96 standard
