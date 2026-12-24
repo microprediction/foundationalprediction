@@ -1203,6 +1203,8 @@ def _fmt_ms_plain(ms):
 SPEED_RENAME = {"ARIMA (order fixed, refit)": "AutoARIMA (order chosen once, as on the board)",
                 "AutoARIMA (refit)": "AutoARIMA (order search every step, not on the board)",
                 "laplace++ (torch) k=1": "granger (torch) k=1"}
+# Timed models that are not on the leaderboard but have an accuracy page elsewhere.
+SPEED_LINKS = {"Sundial-base-128m": "https://skaters.microprediction.org/foundation/sundial.html"}
 
 
 def speed_page(prov, perf, perf_meta):
@@ -1219,7 +1221,8 @@ def speed_page(prov, perf, perf_meta):
     trs = []
     for m in warm:
         cold = [by.get((m, c)) for c in ("cold b=1", "cold b=16", "cold b=64")]
-        trs.append(f'<tr><td><b>{m}</b></td><td class="num">{_fmt_ms(by.get((m, "warm")))}</td>'
+        name = f'<a href="{SPEED_LINKS[m]}" title="Accuracy results (not on the leaderboard)">{m}</a>' if m in SPEED_LINKS else m
+        trs.append(f'<tr><td><b>{name}</b></td><td class="num">{_fmt_ms(by.get((m, "warm")))}</td>'
                    + "".join(f'<td class="num">{_fmt_ms(c)}</td>' for c in cold) + "</tr>")
     body = f"""
     <h1>Speed</h1>
@@ -1897,6 +1900,42 @@ NOT_EVALUATED = [
     dict(name="PatternForge 22K", vendor="", issue=53, checked="2026-12-07",
          link="https://huggingface.co/vinitnp/patternforge-22k-shared-continuation",
          reason="A checkpoint is public but carries no licence, so there is no permission to use it."),
+    dict(name="MOMENT-1", vendor="AutonLab (CMU)", issue=38, checked="2026-12-24",
+         link="https://huggingface.co/AutonLab/MOMENT-1-large",
+         reason="Point forecasts only. The released forecasting paths return one value per step, with no quantiles, distribution parameters or draws to score."),
+    dict(name="Timer-XL (timer-base-84m)", vendor="Tsinghua (THUML)", issue=39, checked="2026-12-24",
+         link="https://huggingface.co/thuml/timer-base-84m",
+         reason="Point forecasts only. The checkpoint the authors link for zero-shot use returns a point sequence. Timer-S1, from the same group, gives nine quantiles and is on the leaderboard."),
+    dict(name="Time-LLM", vendor="", issue=40, checked="2026-12-24",
+         link="https://github.com/KimMeen/Time-LLM",
+         reason="A framework, not a pretrained forecaster. The forecasting layers are trained per dataset with a squared-error loss and return point forecasts; no fitted checkpoint is released."),
+    dict(name="TabPFN-4", vendor="Prior Labs", issue=46, checked="2026-12-24",
+         link="https://priorlabs.ai/blog-posts/tabpfn-4",
+         reason="Available through a hosted API only. Open weights are planned for 2027. Every row here is run locally from pinned weights."),
+    dict(name="UniTFU", vendor="", issue=20, checked="2026-12-24",
+         link="https://arxiv.org/abs/2611.31921",
+         reason="Paper only: no code or weights are released. The paper reports point forecasts."),
+    dict(name="CPSS on TimesFM 2.5", vendor="", issue=45, checked="2026-12-24",
+         link="https://arxiv.org/abs/2612.00100",
+         reason="Paper only. The trained scenario head and its code are promised with final publication."),
+    dict(name="Saturn-20M with forecasting head", vendor="Forgis / ETH Zurich", issue=65, checked="2026-12-24",
+         link="https://huggingface.co/Forgis/saturn-20m",
+         reason="Only the 20.8M encoder is public, under a non-commercial licence. The forecasting head described in the paper is not released."),
+    dict(name="InFORM and InFORM-lite", vendor="", issue=66, checked="2026-12-24",
+         link="https://github.com/ashutoshgi/InFORM",
+         reason="Code is public; pretrained weights are not yet. The released code returns point predictions, and the model is built for ground-displacement series."),
+    dict(name="VQ-LLMTS", vendor="Meituan", issue=70, checked="2026-12-24",
+         link="https://arxiv.org/abs/2612.30433",
+         reason="Training code and the tokenizer weights are public. The trained forecasting checkpoint is not."),
+    dict(name="LaCQF", vendor="", issue=61, checked="2026-12-24",
+         link="https://arxiv.org/abs/2612.07369",
+         reason="Paper only: no code. If code appears it would run as a wrapper beside the conformal arms."),
+    dict(name="InducedTFM", vendor="", issue=62, checked="2026-12-24",
+         link="https://arxiv.org/abs/2611.32504",
+         reason="Paper only: no code or weights. A tabular model that would join the lag-table group."),
+    dict(name="NiTSFM (about 300M)", vendor="NIO", issue=72, checked="2026-12-24",
+         link="https://huggingface.co/ytuing/NiTSFM",
+         reason="Announced on a model card; the repository holds no weights or inference code yet."),
 ]
 
 
